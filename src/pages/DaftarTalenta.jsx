@@ -319,6 +319,7 @@ const DaftarTalenta = () => {
 
       // Define columns with widths
       sheet.columns = [
+        { header: "PNS_ID", key: "pns_id", width: 36 },
         { header: "NIP", key: "nip", width: 20 },
         { header: "Nama", key: "nama", width: 32 },
         { header: "Jabatan", key: "jabatan", width: 36 },
@@ -371,6 +372,7 @@ const DaftarTalenta = () => {
         }
 
         sheet.addRow({
+          pns_id: item.pns_id ?? item.json?.id ?? "",
           nip: item.nip || "",
           nama: item.nama || "",
           jabatan: item.jabatan || "",
