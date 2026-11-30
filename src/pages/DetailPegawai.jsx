@@ -1120,6 +1120,13 @@ const DetailPegawai = () => {
   const indicatorScores = pegawaiData
     ? calculateIndicatorScores()
     : { potensial: [], kinerja: [] };
+
+  const isScoreIncomplete = (bobotValue, hasilValue) => {
+    const bobot = Number(bobotValue);
+    if (!Number.isFinite(bobot) || bobot <= 0) return false;
+    const hasilRounded = Number((Number(hasilValue) || 0).toFixed(2));
+    return hasilRounded < bobot;
+  };
   const satyalancanaAwards = jsonData?.tglSkCpns
     ? calculateSatyalancana(jsonData.tglSkCpns)
     : [];
@@ -2303,6 +2310,7 @@ const DetailPegawai = () => {
                   indName.includes("msk") ||
                   indName.includes("sosial kultural");
                 const isPotensiTalentaInd = indName.includes("potensi talenta");
+                const isIncomplete = isScoreIncomplete(ind?.bobot, ind?.hasil);
                 return (
                   <div
                     key={idx}
@@ -2345,8 +2353,16 @@ const DetailPegawai = () => {
                           )}
                           <div className="text-right">
                             <span
-                              className="text-base sm:text-md font-bold dark:text-teal-400"
-                              style={{ color: PRIMARY_COLORS.teal }}
+                              className={`text-base sm:text-md font-bold ${
+                                isIncomplete
+                                  ? "text-red-600 dark:text-red-400"
+                                  : "dark:text-teal-400"
+                              }`}
+                              style={
+                                isIncomplete
+                                  ? undefined
+                                  : { color: PRIMARY_COLORS.teal }
+                              }
                             >
                               {(Number(ind.hasil) || 0).toFixed(2)}
                             </span>
@@ -2367,6 +2383,10 @@ const DetailPegawai = () => {
                             const subInstrumens = getInstrumensForSub(s.id);
                             const hasInstrumens = subInstrumens.length > 0;
                             const isFirstSub = subIdx === 0;
+                            const isSubIncomplete = isScoreIncomplete(
+                              s?.bobot,
+                              val?.hasil,
+                            );
                             return (
                               <div
                                 key={s.id}
@@ -2413,8 +2433,16 @@ const DetailPegawai = () => {
                                     )}
                                   </div>
                                   <div
-                                    className="text-sm sm:text-md font-bold sm:font-medium dark:text-blue-400 min-w-[3rem] text-right"
-                                    style={{ color: PRIMARY_COLORS.teal }}
+                                    className={`text-sm sm:text-md font-bold sm:font-medium min-w-[3rem] text-right ${
+                                      isSubIncomplete
+                                        ? "text-red-600 dark:text-red-400"
+                                        : "dark:text-teal-400"
+                                    }`}
+                                    style={
+                                      isSubIncomplete
+                                        ? undefined
+                                        : { color: PRIMARY_COLORS.teal }
+                                    }
                                   >
                                     {val.hasil !== null
                                       ? Number(val.hasil).toFixed(2)
@@ -2490,6 +2518,7 @@ const DetailPegawai = () => {
                   indName.includes("msk") ||
                   indName.includes("sosial kultural");
                 const isPotensiTalentaInd = indName.includes("potensi talenta");
+                const isIncomplete = isScoreIncomplete(ind?.bobot, ind?.hasil);
                 return (
                   <div
                     key={idx}
@@ -2530,7 +2559,13 @@ const DetailPegawai = () => {
                             </span>
                           )}
                           <div className="text-right">
-                            <span className="text-base sm:text-md font-bold text-[#3085d6] dark:text-[#60a5fa]">
+                            <span
+                              className={`text-base sm:text-md font-bold ${
+                                isIncomplete
+                                  ? "text-red-600 dark:text-red-400"
+                                  : "text-[#3085d6] dark:text-[#60a5fa]"
+                              }`}
+                            >
                               {(Number(ind.hasil) || 0).toFixed(2)}
                             </span>
                           </div>
@@ -2550,6 +2585,10 @@ const DetailPegawai = () => {
                             const subInstrumens = getInstrumensForSub(s.id);
                             const hasInstrumens = subInstrumens.length > 0;
                             const isFirstSub = subIdx === 0;
+                            const isSubIncomplete = isScoreIncomplete(
+                              s?.bobot,
+                              val?.hasil,
+                            );
                             return (
                               <div
                                 key={s.id}
@@ -2592,7 +2631,13 @@ const DetailPegawai = () => {
                                       </div>
                                     )}
                                   </div>
-                                  <div className="text-sm sm:text-md font-bold sm:font-medium text-[#3085d6] dark:text-[#60a5fa] min-w-[3rem] text-right">
+                                  <div
+                                    className={`text-sm sm:text-md font-bold sm:font-medium min-w-[3rem] text-right ${
+                                      isSubIncomplete
+                                        ? "text-red-600 dark:text-red-400"
+                                        : "text-[#3085d6] dark:text-[#60a5fa]"
+                                    }`}
+                                  >
                                     {val.hasil !== null
                                       ? Number(val.hasil).toFixed(2)
                                       : "-"}
