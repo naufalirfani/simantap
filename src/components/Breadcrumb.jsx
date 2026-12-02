@@ -89,6 +89,8 @@ const generateBreadcrumbItems = (pathname, t) => {
       "penilaian-pegawai": "Penilaian Pegawai",
       "standar-kompetensi-msk": "Standar Kompetensi MSK",
       "kotak-interval": "Kotak Interval",
+      "bobot-360": "Bobot Penilaian 360",
+      "konselor-talenta": "Konselor Talenta",
       "pengaturan": "Pengaturan",
     };
 
@@ -126,6 +128,8 @@ const generateBreadcrumbItems = (pathname, t) => {
       "penilaian-pegawai": "fas fa-star",
       "standar-kompetensi-msk": "fas fa-certificate",
       "kotak-interval": "fas fa-th",
+      "bobot-360": "fas fa-balance-scale",
+      "konselor-talenta": "fas fa-user-tie",
       "pengaturan": "fas fa-cog",
     };
 

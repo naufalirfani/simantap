@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { encryptTokenForHeader } from "../services/apiService";
+import { checkKonselorByNip, encryptTokenForHeader } from "../services/apiService";
 
 const AuthContext = createContext();
 
@@ -19,6 +19,7 @@ const ADMIN_API_BASE_URL = import.meta.env.VITE_API_BASE_URL;
 const AUTH_STORAGE_KEYS = {
   adminToken: "auth_admin_token",
   ssoToken: "auth_sso_token",
+  activeRole: "auth_active_role",
 };
 
 const LEGACY_AUTH_STORAGE_KEYS = {
@@ -67,12 +68,51 @@ const clearAuthStorage = () => {
   // remove admin token and legacy keys
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.adminToken);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.ssoToken);
+  sessionStorage.removeItem(AUTH_STORAGE_KEYS.activeRole);
 };
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isKonselor, setIsKonselor] = useState(false);
+  const [konselorProfile, setKonselorProfile] = useState(null);
+  const [activeRole, setActiveRole] = useState(
+    () => sessionStorage.getItem(AUTH_STORAGE_KEYS.activeRole) || "pegawai"
+  );
+
+  const selectActiveRole = (role) => {
+    const nextRole = role === "konselor" ? "konselor" : "pegawai";
+    setActiveRole(nextRole);
+    try {
+      sessionStorage.setItem(AUTH_STORAGE_KEYS.activeRole, nextRole);
+    } catch (e) {
+      // ignore storage errors
+    }
+  };
+
+  const loadKonselorStatus = async (nip) => {
+    if (!nip) {
+      setIsKonselor(false);
+      setKonselorProfile(null);
+      return false;
+    }
+    try {
+      const res = await checkKonselorByNip(nip);
+      const active = Boolean(res?.is_konselor && res?.data);
+      setIsKonselor(active);
+      setKonselorProfile(active ? res.data : null);
+      if (!active) {
+        selectActiveRole("pegawai");
+      }
+      return active;
+    } catch (err) {
+      console.error("Failed to check konselor status:", err);
+      setIsKonselor(false);
+      setKonselorProfile(null);
+      return false;
+    }
+  };
 
   // Note: Per new policy we do not persist user/SSO data or lastActivity.
   // Only admin token is persisted in sessionStorage; session expiry is driven by token verification with the server.
@@ -102,6 +142,7 @@ export const AuthProvider = ({ children }) => {
           const data = await verifyToken(storedSSOToken);
           if (data && data.status === true && data.user) {
             setUser(data.user);
+            await loadKonselorStatus(data.user?.nip);
             setIsAuthenticated(true);
             sessionStorage.removeItem('self_logout');
           } else {
@@ -204,14 +245,15 @@ export const AuthProvider = ({ children }) => {
       const userData = await fetchUserData(nip);
       const safeUser = sanitizeUser(userData);
       setUser(safeUser);
+      const konselorActive = await loadKonselorStatus(nip);
       setIsAuthenticated(true);
       sessionStorage.removeItem('self_logout');
       // Persist only SSO token (not user data) per policy
       writeAuthStorageItem(AUTH_STORAGE_KEYS.ssoToken, token, LEGACY_AUTH_STORAGE_KEYS.ssoToken);
-      return true;
+      return { success: true, isKonselor: konselorActive };
     } catch (error) {
       console.error("Login error:", error);
-      return false;
+      return { success: false, isKonselor: false };
     }
   };
 
@@ -245,6 +287,9 @@ export const AuthProvider = ({ children }) => {
 
     setUser(null);
     setIsAuthenticated(false);
+    setIsKonselor(false);
+    setKonselorProfile(null);
+    setActiveRole("pegawai");
     clearAuthStorage();
 
     // Redirect admin to /admin, others to NUSA
@@ -301,6 +346,10 @@ export const AuthProvider = ({ children }) => {
     user,
     loading,
     isAuthenticated,
+    isKonselor,
+    konselorProfile,
+    activeRole,
+    selectActiveRole,
     verifyToken,
     login,
     logout,

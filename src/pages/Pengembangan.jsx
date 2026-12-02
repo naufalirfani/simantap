@@ -844,7 +844,7 @@ const Pengembangan = () => {
             onClick={() => openEmpModal("Semua Pegawai", [...analytics.kategoriKompetensi.memenuhiStandar.employees, ...analytics.kategoriKompetensi.diBawahStandar.employees, ...analytics.belumDinilai.employees], "teal")} />
           <StatCard icon="fas fa-clipboard-check" label="Sudah Dinilai" value={analytics.sudahDinilai.count}
             sub={`${analytics.totalPegawai > 0 ? Math.round((analytics.sudahDinilai.count / analytics.totalPegawai) * 100) : 0}% dari total`}
-            colorClass="bg-blue-50 dark:bg-blue-900/40 text-[#3085d6] dark:text-blue-400"
+            colorClass="bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
             onClick={() => openEmpModal("Pegawai Sudah Dinilai", analytics.sudahDinilai.employees, "#3085d6")} />
           <StatCard icon="fas fa-chart-line" label="Rata-Rata Kompetensi" value={analytics.rataRataKompetensi} sub="Skala 1–5"
             colorClass="bg-purple-50 dark:bg-purple-900/40 text-purple-600 dark:text-purple-400" />
@@ -1217,7 +1217,7 @@ const Pengembangan = () => {
                                       <span className="inline-flex items-center gap-1 px-3 py-1 bg-teal-100 dark:bg-teal-900 text-teal-800 dark:text-teal-200 rounded-full text-sm font-medium">
                                         Tinggi: <span className="font-semibold">≥ 4</span>
                                       </span>
-                                      <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 dark:bg-blue-900 text-blue-800 dark:text-blue-200 rounded-full text-sm font-medium">
+                                      <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 rounded-full text-sm font-medium">
                                         Sedang: <span className="font-semibold">2 - 3.99</span>
                                       </span>
                                       <span className="inline-flex items-center gap-1 px-3 py-1 bg-red-100 dark:bg-red-900 text-red-800 dark:text-red-200 rounded-full text-sm font-medium">

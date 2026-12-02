@@ -253,6 +253,11 @@ const Sidebar = () => {
               label: "Bobot Penilaian 360",
               icon: "fas fa-balance-scale",
             },
+            {
+              path: "/masterdata/konselor-talenta",
+              label: "Konselor Talenta",
+              icon: "fas fa-user-tie",
+            },
           ]
         }
       ]

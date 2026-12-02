@@ -1,0 +1,1071 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import Swal from "sweetalert2";
+import { useAuth } from "../context/AuthContext";
+import { PRIMARY_COLORS } from "../config/colors";
+import logo from "../assets/logo.png";
+import {
+  addPortalUnavailableDate,
+  answerPortalKonselingQuestions,
+  deletePortalUnavailableDate,
+  fetchPortalJadwals,
+  fetchPortalKonselings,
+  syncPortalJadwals,
+  updatePortalKonselingStatus,
+} from "../services/apiService";
+
+const DAYS = [
+  { id: 1, name: "Senin" },
+  { id: 2, name: "Selasa" },
+  { id: 3, name: "Rabu" },
+  { id: 4, name: "Kamis" },
+  { id: 5, name: "Jumat" },
+  { id: 6, name: "Sabtu" },
+  { id: 7, name: "Minggu" },
+];
+
+const STATUS_BADGE = {
+  Diajukan:
+    "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800",
+  Diterima:
+    "bg-blue-50 text-[#3085d6] border border-blue-200 dark:bg-blue-900 dark:text-blue-200 dark:border-blue-800",
+  Selesai:
+    "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
+  Ditolak:
+    "bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800",
+  Dibatalkan:
+    "bg-gray-100 text-gray-600 border border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600",
+};
+
+const formatTanggalIndo = (dateStr) => {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const Avatar = ({ src, name, size = "md" }) => {
+  const cls =
+    size === "sm" ? "w-8 h-8 text-xs" : size === "lg" ? "w-11 h-11 text-sm" : "w-9 h-9 text-xs";
+  if (src) {
+    const imgSrc =
+      src.startsWith("data:") || src.startsWith("http")
+        ? src
+        : `data:image/jpeg;base64,${src}`;
+    return (
+      <img
+        src={imgSrc}
+        alt={name}
+        className={`${cls} rounded-full object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0`}
+      />
+    );
+  }
+  const initials = String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <div
+      className={`${cls} rounded-full bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 font-semibold flex items-center justify-center flex-shrink-0`}
+    >
+      {initials || "?"}
+    </div>
+  );
+};
+
+const KonselorPortal = () => {
+  const { user, konselorProfile, selectActiveRole, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const [mainMenu, setMainMenu] = useState("konseling"); // 'konseling' | 'jadwal'
+
+  // Menu 1: Konselings
+  const [konselings, setKonselings] = useState([]);
+  const [counts, setCounts] = useState({
+    all: 0,
+    Diajukan: 0,
+    Diterima: 0,
+    Selesai: 0,
+    Ditolak: 0,
+    Dibatalkan: 0,
+  });
+  const [statusFilter, setStatusFilter] = useState("");
+  const [searchQ, setSearchQ] = useState("");
+  const [loadingKonselings, setLoadingKonselings] = useState(true);
+  const [selectedId, setSelectedId] = useState(null);
+
+  // Question answers + counselor note draft for selected konseling
+  const [answerDrafts, setAnswerDrafts] = useState({});
+  const [catatanDraft, setCatatanDraft] = useState("");
+  const [savingAnswers, setSavingAnswers] = useState(false);
+  const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  // Menu 2: Jadwals & Unavailable Dates
+  const [weeklySlots, setWeeklySlots] = useState([]);
+  const [unavailableDates, setUnavailableDates] = useState([]);
+  const [loadingJadwals, setLoadingJadwals] = useState(true);
+  const [savingJadwals, setSavingJadwals] = useState(false);
+
+  // Unavailable date form
+  const [unavailTanggal, setUnavailTanggal] = useState("");
+  const [unavailAllDay, setUnavailAllDay] = useState(true);
+  const [unavailStart, setUnavailStart] = useState("09:00");
+  const [unavailEnd, setUnavailEnd] = useState("12:00");
+  const [unavailAlasan, setUnavailAlasan] = useState("");
+  const [savingUnavail, setSavingUnavail] = useState(false);
+
+  useEffect(() => {
+    document.title = "Portal Konselor Talenta | SIMANTAP";
+  }, []);
+
+  const loadKonselings = useCallback(async () => {
+    if (!user?.nip) return;
+    try {
+      setLoadingKonselings(true);
+      const res = await fetchPortalKonselings(user.nip, {
+        status: statusFilter,
+        q: searchQ,
+      });
+      const list = res?.data || [];
+      setKonselings(list);
+      if (res?.counts) setCounts(res.counts);
+      setSelectedId((prev) => {
+        if (prev && list.some((i) => i.id === prev)) return prev;
+        return list[0]?.id || null;
+      });
+    } catch (err) {
+      console.error("Error loading konselings:", err);
+    } finally {
+      setLoadingKonselings(false);
+    }
+  }, [user?.nip, statusFilter, searchQ]);
+
+  const loadJadwals = useCallback(async () => {
+    if (!user?.nip) return;
+    try {
+      setLoadingJadwals(true);
+      const res = await fetchPortalJadwals(user.nip);
+      setWeeklySlots(res?.data?.jadwals || []);
+      setUnavailableDates(res?.data?.unavailable_dates || []);
+    } catch (err) {
+      console.error("Error loading jadwals:", err);
+    } finally {
+      setLoadingJadwals(false);
+    }
+  }, [user?.nip]);
+
+  useEffect(() => {
+    loadKonselings();
+  }, [loadKonselings]);
+
+  useEffect(() => {
+    loadJadwals();
+  }, [loadJadwals]);
+
+  const selectedKonseling = useMemo(
+    () => konselings.find((k) => k.id === selectedId) || null,
+    [konselings, selectedId]
+  );
+
+  // Sync drafts when selectedKonseling changes
+  useEffect(() => {
+    if (!selectedKonseling) {
+      setAnswerDrafts({});
+      setCatatanDraft("");
+      return;
+    }
+    const drafts = {};
+    (selectedKonseling.pertanyaan || []).forEach((q) => {
+      drafts[q.id] = q.jawaban || "";
+    });
+    setAnswerDrafts(drafts);
+    setCatatanDraft(selectedKonseling.catatan_konselor || "");
+  }, [selectedKonseling]);
+
+  const handleStatusChange = async (targetStatus) => {
+    if (!selectedKonseling) return;
+
+    if (targetStatus === "Ditolak" && !catatanDraft.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Alasan Penolakan Diperlukan",
+        text: "Harap isi catatan konselor terlebih dahulu sebelum menolak pengajuan.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+
+    const confirmTextMap = {
+      Diterima: "Terima pengajuan konseling ini?",
+      Ditolak: "Tolak pengajuan konseling ini?",
+      Dibatalkan: "Batalkan sesi konseling ini?",
+      Selesai: "Tandai sesi konseling ini sebagai Selesai?",
+    };
+
+    const confirm = await Swal.fire({
+      icon: "question",
+      title: `Ubah Status ke ${targetStatus}`,
+      text: confirmTextMap[targetStatus] || "Lanjutkan?",
+      showCancelButton: true,
+      confirmButtonText: "Ya, Lanjutkan",
+      cancelButtonText: "Batal",
+      confirmButtonColor:
+        targetStatus === "Ditolak" || targetStatus === "Dibatalkan"
+          ? PRIMARY_COLORS.red
+          : PRIMARY_COLORS.blue,
+      reverseButtons: true,
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    try {
+      setUpdatingStatus(true);
+      await updatePortalKonselingStatus(user.nip, selectedKonseling.id, {
+        status: targetStatus,
+        catatan_konselor: catatanDraft.trim() || null,
+      });
+      await loadKonselings();
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil",
+        text: `Status konseling diubah menjadi ${targetStatus}.`,
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal",
+        text: err.message || "Gagal memperbarui status konseling.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setUpdatingStatus(false);
+    }
+  };
+
+  const handleSaveAnswers = async () => {
+    if (!selectedKonseling) return;
+    try {
+      setSavingAnswers(true);
+      const answers = (selectedKonseling.pertanyaan || []).map((q) => ({
+        id: q.id,
+        jawaban: answerDrafts[q.id] || "",
+      }));
+      await answerPortalKonselingQuestions(user.nip, selectedKonseling.id, {
+        answers,
+        catatan_konselor: catatanDraft.trim() || null,
+      });
+      await loadKonselings();
+      Swal.fire({
+        icon: "success",
+        title: "Tersimpan",
+        text: "Jawaban pertanyaan dan catatan berhasil disimpan.",
+        timer: 1600,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal",
+        text: err.message || "Gagal menyimpan jawaban.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingAnswers(false);
+    }
+  };
+
+  // Weekly schedule helpers
+  const addDaySlot = (hari) => {
+    setWeeklySlots((prev) => [
+      ...prev,
+      {
+        _tempId: `${hari}-${Date.now()}-${Math.random()}`,
+        hari,
+        jam_mulai: "09:00",
+        jam_selesai: "12:00",
+        is_active: true,
+      },
+    ]);
+  };
+
+  const updateDaySlot = (index, field, value) => {
+    setWeeklySlots((prev) =>
+      prev.map((slot, idx) => (idx === index ? { ...slot, [field]: value } : slot))
+    );
+  };
+
+  const removeDaySlot = (index) => {
+    setWeeklySlots((prev) => prev.filter((_, idx) => idx !== index));
+  };
+
+  const handleSaveJadwals = async () => {
+    try {
+      setSavingJadwals(true);
+      const payload = weeklySlots.map((s) => ({
+        hari: Number(s.hari),
+        jam_mulai: s.jam_mulai,
+        jam_selesai: s.jam_selesai,
+        is_active: s.is_active !== false,
+      }));
+      const res = await syncPortalJadwals(user.nip, payload);
+      setWeeklySlots(res?.data || []);
+      Swal.fire({
+        icon: "success",
+        title: "Jadwal Disimpan",
+        text: "Jadwal ketersediaan mingguan Anda telah diperbarui.",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Menyimpan Jadwal",
+        text: err.message || "Periksa kembali jam mulai dan jam selesai.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingJadwals(false);
+    }
+  };
+
+  const handleAddUnavailable = async (e) => {
+    e.preventDefault();
+    if (!unavailTanggal) return;
+    try {
+      setSavingUnavail(true);
+      await addPortalUnavailableDate(user.nip, {
+        tanggal: unavailTanggal,
+        is_all_day: unavailAllDay,
+        jam_mulai: unavailAllDay ? null : unavailStart,
+        jam_selesai: unavailAllDay ? null : unavailEnd,
+        alasan: unavailAlasan.trim() || null,
+      });
+      setUnavailTanggal("");
+      setUnavailAlasan("");
+      await loadJadwals();
+      Swal.fire({
+        icon: "success",
+        title: "Ditambahkan",
+        text: "Tanggal/waktu tidak tersedia berhasil dicatat.",
+        timer: 1600,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal",
+        text: err.message || "Gagal menambahkan tanggal tidak tersedia.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingUnavail(false);
+    }
+  };
+
+  const handleDeleteUnavailable = async (id) => {
+    try {
+      await deletePortalUnavailableDate(user.nip, id);
+      await loadJadwals();
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal",
+        text: err.message || "Gagal menghapus data.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    }
+  };
+
+  const unitKerjas = konselorProfile?.unit_kerjas || [];
+
+  return (
+    <div className="min-h-screen bg-gray-100 dark:bg-gray-900">
+      {/* Top Bar */}
+      <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
+        <div className="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <img src={logo} alt="SIMANTAP" className="w-9 h-9 object-contain" />
+            <div>
+              <div className="flex items-center gap-2">
+                <h1 className="text-base md:text-lg font-bold text-gray-900 dark:text-white">
+                  Portal Konselor Talenta
+                </h1>
+                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
+                  Mode Konselor
+                </span>
+              </div>
+              <p className="text-xs text-gray-500 dark:text-gray-400">
+                {user?.nama || user?.name} • NIP {user?.nip}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                selectActiveRole("pegawai");
+                navigate(`/detail-pegawai/${user?.nip}`);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+            >
+              <i className="fas fa-user" />
+              <span>Beralih ke Mode Pegawai</span>
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+            >
+              <i className="fas fa-right-from-bracket" />
+              <span>Keluar</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-[1440px] mx-auto p-4 md:p-6 lg:p-8 space-y-6">
+        {/* Unit Kerja Binaan Strip */}
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+              Unit Kerja yang Anda Ampu ({unitKerjas.length})
+            </p>
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {unitKerjas.map((u) => (
+                <span
+                  key={u.id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
+                >
+                  <i
+                    className={`fas ${
+                      u.kategori === "eselon_2" ? "fa-building" : "fa-map-marker-alt"
+                    } text-[10px]`}
+                  />
+                  <span>{u.unit_kerja}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+
+          {/* 2 Main Menus */}
+          <div className="inline-flex p-1 rounded-xl bg-gray-100 dark:bg-gray-900/60 self-start md:self-center flex-shrink-0">
+            <button
+              type="button"
+              onClick={() => setMainMenu("konseling")}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
+                mainMenu === "konseling"
+                  ? "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-xs"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              }`}
+            >
+              <i className="fas fa-comments text-xs" />
+              <span>Pengajuan & Proses Konseling</span>
+              {counts.Diajukan > 0 && (
+                <span className="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold">
+                  {counts.Diajukan}
+                </span>
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => setMainMenu("jadwal")}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
+                mainMenu === "jadwal"
+                  ? "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-xs"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              }`}
+            >
+              <i className="fas fa-calendar-alt text-xs" />
+              <span>Jadwal Konseling</span>
+            </button>
+          </div>
+        </div>
+
+        {/* MENU 1: APPROVAL & PROSES KONSELING */}
+        {mainMenu === "konseling" ? (
+          <div className="space-y-4">
+            {/* Filter Strip */}
+            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { key: "", label: `Semua (${counts.all})` },
+                  { key: "Diajukan", label: `Diajukan (${counts.Diajukan})` },
+                  { key: "Diterima", label: `Diterima (${counts.Diterima})` },
+                  { key: "Selesai", label: `Selesai (${counts.Selesai})` },
+                  { key: "Ditolak", label: `Ditolak (${counts.Ditolak})` },
+                  { key: "Dibatalkan", label: `Dibatalkan (${counts.Dibatalkan})` },
+                ].map((f) => (
+                  <button
+                    key={f.key || "all"}
+                    type="button"
+                    onClick={() => setStatusFilter(f.key)}
+                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                      statusFilter === f.key
+                        ? "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
+                        : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
+                    }`}
+                  >
+                    {f.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="relative">
+                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                <input
+                  type="text"
+                  value={searchQ}
+                  onChange={(e) => setSearchQ(e.target.value)}
+                  placeholder="Cari nama pegawai, NIP, atau keperluan..."
+                  className="w-full lg:w-72 pl-8 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                />
+              </div>
+            </div>
+
+            {/* Master-Detail Workspace */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+              {/* Left List */}
+              <div className="lg:col-span-5 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                {loadingKonselings ? (
+                  <div className="p-6 space-y-3">
+                    {[1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className="h-20 rounded-lg bg-gray-100 dark:bg-gray-700/40 animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : konselings.length === 0 ? (
+                  <div className="p-10 text-center">
+                    <i className="fas fa-inbox text-2xl text-gray-300 dark:text-gray-600 mb-2" />
+                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                      Belum ada pengajuan konseling
+                    </p>
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                      Pengajuan dari pegawai di unit binaan Anda akan muncul di sini.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-[680px] overflow-y-auto">
+                    {konselings.map((item) => {
+                      const p = item.pegawai || {};
+                      const isSelected = item.id === selectedId;
+                      const qCount = (item.pertanyaan || []).length;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setSelectedId(item.id)}
+                          className={`w-full text-left p-4 transition-colors cursor-pointer ${
+                            isSelected
+                              ? "bg-blue-50/70 dark:bg-blue-900/30 border-l-4 border-[#3085d6]"
+                              : "hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <Avatar src={p.avatar} name={p.name} size="sm" />
+                              <div className="min-w-0">
+                                <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">
+                                  {p.name || "-"}
+                                </div>
+                                <div className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">
+                                  {p.nip}
+                                </div>
+                              </div>
+                            </div>
+                            <span
+                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold flex-shrink-0 ${
+                                STATUS_BADGE[item.status] || STATUS_BADGE.Diajukan
+                              }`}
+                            >
+                              {item.status}
+                            </span>
+                          </div>
+
+                          <p className="mt-2 text-xs text-gray-700 dark:text-gray-300 line-clamp-2">
+                            {item.keperluan}
+                          </p>
+
+                          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">
+                            <span>
+                              <i className="fas fa-calendar mr-1" />
+                              {formatTanggalIndo(item.tanggal)}
+                            </span>
+                            <span>
+                              <i className="fas fa-clock mr-1" />
+                              {item.jam_mulai} - {item.jam_selesai}
+                            </span>
+                            {qCount > 0 && (
+                              <span className="text-[#3085d6] dark:text-blue-300 font-medium">
+                                <i className="fas fa-question-circle mr-1" />
+                                {qCount} pertanyaan
+                              </span>
+                            )}
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Right Detail Panel */}
+              <div className="lg:col-span-7 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 md:p-6">
+                {!selectedKonseling ? (
+                  <div className="h-full min-h-[360px] flex flex-col items-center justify-center text-center text-gray-500 dark:text-gray-400">
+                    <i className="fas fa-comment-dots text-3xl mb-3 opacity-40" />
+                    <p className="text-sm font-medium">
+                      Pilih pengajuan konseling di sebelah kiri untuk melihat detail & menindaklanjuti.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {/* Employee & Status Header */}
+                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 pb-4 border-b border-gray-200 dark:border-gray-700">
+                      <div className="flex items-start gap-3">
+                        <Avatar
+                          src={selectedKonseling.pegawai?.avatar}
+                          name={selectedKonseling.pegawai?.name}
+                          size="lg"
+                        />
+                        <div>
+                          <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                            {selectedKonseling.pegawai?.name}
+                          </h3>
+                          <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+                            NIP {selectedKonseling.pegawai?.nip}
+                          </p>
+                          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                            {selectedKonseling.pegawai?.jabatan_name} • {selectedKonseling.unit_kerja}
+                          </p>
+                        </div>
+                      </div>
+
+                      <span
+                        className={`px-3 py-1 rounded-full text-xs font-semibold self-start ${
+                          STATUS_BADGE[selectedKonseling.status] || STATUS_BADGE.Diajukan
+                        }`}
+                      >
+                        {selectedKonseling.status}
+                      </span>
+                    </div>
+
+                    {/* Schedule & Keperluan */}
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
+                        <div className="text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                          Tanggal Konseling
+                        </div>
+                        <div className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
+                          {formatTanggalIndo(selectedKonseling.tanggal)}
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
+                        <div className="text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                          Waktu Sesi
+                        </div>
+                        <div className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
+                          {selectedKonseling.jam_mulai} – {selectedKonseling.jam_selesai} WIB
+                        </div>
+                      </div>
+                    </div>
+
+                    <div>
+                      <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Keperluan Konsultasi
+                      </h4>
+                      <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">
+                        {selectedKonseling.keperluan}
+                      </div>
+                    </div>
+
+                    {/* Questions & Answers */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                          Pertanyaan Pegawai ({(selectedKonseling.pertanyaan || []).length})
+                        </h4>
+                      </div>
+
+                      {(selectedKonseling.pertanyaan || []).length === 0 ? (
+                        <p className="text-xs text-gray-500 dark:text-gray-400 italic">
+                          Pegawai tidak mencantumkan pertanyaan tertulis.
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          {(selectedKonseling.pertanyaan || []).map((q, idx) => (
+                            <div
+                              key={q.id}
+                              className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/40 space-y-2.5"
+                            >
+                              <div className="text-sm font-semibold text-gray-900 dark:text-white">
+                                {idx + 1}. {q.pertanyaan}
+                              </div>
+                              <textarea
+                                rows={2}
+                                value={answerDrafts[q.id] ?? ""}
+                                onChange={(e) =>
+                                  setAnswerDrafts((prev) => ({
+                                    ...prev,
+                                    [q.id]: e.target.value,
+                                  }))
+                                }
+                                placeholder="Tulis jawaban konselor untuk pertanyaan ini..."
+                                className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                              />
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Counselor Notes */}
+                    <div>
+                      <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                        Catatan / Ringkasan Konselor
+                      </label>
+                      <textarea
+                        rows={3}
+                        value={catatanDraft}
+                        onChange={(e) => setCatatanDraft(e.target.value)}
+                        placeholder="Catatan hasil konseling, lokasi/tautan meeting, atau alasan penolakan/pembatalan..."
+                        className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                      />
+                    </div>
+
+                    {/* Action Bar */}
+                    <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={handleSaveAnswers}
+                        disabled={savingAnswers || updatingStatus}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {savingAnswers && <i className="fas fa-spinner fa-spin text-xs" />}
+                        <span>Simpan Jawaban & Catatan</span>
+                      </button>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {selectedKonseling.status === "Diajukan" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange("Ditolak")}
+                              disabled={updatingStatus}
+                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                            >
+                              Tolak
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange("Diterima")}
+                              disabled={updatingStatus}
+                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer"
+                            >
+                              Terima Pengajuan
+                            </button>
+                          </>
+                        )}
+
+                        {selectedKonseling.status === "Diterima" && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange("Dibatalkan")}
+                              disabled={updatingStatus}
+                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer"
+                            >
+                              Batalkan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleStatusChange("Selesai")}
+                              disabled={updatingStatus}
+                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+                            >
+                              Tandai Selesai
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        ) : (
+          /* MENU 2: JADWAL KONSELING */
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            {/* Left: Weekly Recurring Availability */}
+            <div className="lg:col-span-7 bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 md:p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-gray-200 dark:border-gray-700">
+                <div>
+                  <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                    Jadwal Ketersediaan Mingguan
+                  </h2>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                    Atur hari dan rentang jam Anda tersedia untuk sesi konsultasi (otomatis dibagi per 1 jam).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSaveJadwals}
+                  disabled={savingJadwals || loadingJadwals}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs cursor-pointer disabled:opacity-50 flex-shrink-0"
+                >
+                  {savingJadwals && <i className="fas fa-spinner fa-spin text-xs" />}
+                  <span>Simpan Jadwal</span>
+                </button>
+              </div>
+
+              {loadingJadwals ? (
+                <div className="space-y-3">
+                  {[1, 2, 3, 4, 5].map((i) => (
+                    <div
+                      key={i}
+                      className="h-14 rounded-lg bg-gray-100 dark:bg-gray-700/40 animate-pulse"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {DAYS.map((day) => {
+                    const daySlots = weeklySlots
+                      .map((slot, index) => ({ ...slot, _index: index }))
+                      .filter((slot) => Number(slot.hari) === day.id);
+
+                    return (
+                      <div
+                        key={day.id}
+                        className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/30"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-semibold text-gray-900 dark:text-white w-20">
+                              {day.name}
+                            </span>
+                            {daySlots.length === 0 && (
+                              <span className="text-xs text-gray-400">
+                                Tidak ada jadwal
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => addDaySlot(day.id)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                          >
+                            <i className="fas fa-plus text-[10px]" />
+                            <span>Tambah Jam</span>
+                          </button>
+                        </div>
+
+                        {daySlots.length > 0 && (
+                          <div className="mt-3 space-y-2">
+                            {daySlots.map((slot) => (
+                              <div
+                                key={slot.id || slot._tempId}
+                                className="flex flex-wrap items-center gap-2"
+                              >
+                                <input
+                                  type="time"
+                                  value={slot.jam_mulai}
+                                  onChange={(e) =>
+                                    updateDaySlot(slot._index, "jam_mulai", e.target.value)
+                                  }
+                                  className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                                />
+                                <span className="text-xs text-gray-500">s/d</span>
+                                <input
+                                  type="time"
+                                  value={slot.jam_selesai}
+                                  onChange={(e) =>
+                                    updateDaySlot(slot._index, "jam_selesai", e.target.value)
+                                  }
+                                  className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                                />
+                                <label className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 ml-2 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={slot.is_active !== false}
+                                    onChange={(e) =>
+                                      updateDaySlot(
+                                        slot._index,
+                                        "is_active",
+                                        e.target.checked
+                                      )
+                                    }
+                                    className="rounded text-teal-600 focus:ring-teal-500"
+                                  />
+                                  <span>Aktif</span>
+                                </label>
+                                <button
+                                  type="button"
+                                  onClick={() => removeDaySlot(slot._index)}
+                                  className="ml-auto p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 cursor-pointer"
+                                  title="Hapus sesi"
+                                >
+                                  <i className="fas fa-trash text-xs" />
+                                </button>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* Right: Specific Unavailable Dates */}
+            <div className="lg:col-span-5 space-y-5">
+              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 md:p-6">
+                <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                  Tanggal / Waktu Tidak Tersedia
+                </h2>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 mb-4">
+                  Tandai tanggal atau jam tertentu saat Anda berhalangan (cuti, dinas luar, rapat).
+                </p>
+
+                <form onSubmit={handleAddUnavailable} className="space-y-3.5">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                      Tanggal
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      min={new Date().toISOString().split("T")[0]}
+                      value={unavailTanggal}
+                      onChange={(e) => setUnavailTanggal(e.target.value)}
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <label className="inline-flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={unavailAllDay}
+                      onChange={(e) => setUnavailAllDay(e.target.checked)}
+                      className="rounded text-teal-600 focus:ring-teal-500"
+                    />
+                    <span>Tidak tersedia seharian penuh</span>
+                  </label>
+
+                  {!unavailAllDay && (
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                          Dari Jam
+                        </label>
+                        <input
+                          type="time"
+                          required
+                          value={unavailStart}
+                          onChange={(e) => setUnavailStart(e.target.value)}
+                          className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                          Sampai Jam
+                        </label>
+                        <input
+                          type="time"
+                          required
+                          value={unavailEnd}
+                          onChange={(e) => setUnavailEnd(e.target.value)}
+                          className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                      Keterangan (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={unavailAlasan}
+                      onChange={(e) => setUnavailAlasan(e.target.value)}
+                      maxLength={255}
+                      placeholder="Contoh: Dinas Luar / Rapat Pimpinan"
+                      className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={savingUnavail}
+                    className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {savingUnavail && <i className="fas fa-spinner fa-spin text-xs" />}
+                    <span>Tambah Pengecualian</span>
+                  </button>
+                </form>
+
+                {/* List of upcoming unavailable dates */}
+                <div className="mt-5 pt-4 border-t border-gray-200 dark:border-gray-700">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2.5">
+                    Daftar Pengecualian Mendatang ({unavailableDates.length})
+                  </h3>
+                  {unavailableDates.length === 0 ? (
+                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                      Belum ada tanggal pengecualian yang ditambahkan.
+                    </p>
+                  ) : (
+                    <div className="space-y-2 max-h-72 overflow-y-auto">
+                      {unavailableDates.map((u) => (
+                        <div
+                          key={u.id}
+                          className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 flex items-start justify-between gap-2"
+                        >
+                          <div>
+                            <div className="text-xs font-semibold text-gray-900 dark:text-white">
+                              {formatTanggalIndo(u.tanggal)}
+                            </div>
+                            <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                              {u.is_all_day
+                                ? "Seharian penuh"
+                                : `${u.jam_mulai} – ${u.jam_selesai} WIB`}
+                              {u.alasan ? ` • ${u.alasan}` : ""}
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteUnavailable(u.id)}
+                            className="p-1.5 rounded text-gray-400 hover:text-red-600 cursor-pointer"
+                            title="Hapus"
+                          >
+                            <i className="fas fa-times text-xs" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+};
+
+export default KonselorPortal;

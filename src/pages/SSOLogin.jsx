@@ -7,8 +7,9 @@ const SSOLogin = () => {
   const { token } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { verifyToken, login, NUSA_URL } = useAuth();
-  const [status, setStatus] = useState('verifying'); // verifying, success, failed
+  const { verifyToken, login, selectActiveRole, NUSA_URL } = useAuth();
+  const [status, setStatus] = useState('verifying'); // verifying, choose_role, success, failed
+  const [loggedNip, setLoggedNip] = useState(null);
   const hasRun = useRef(false);
 
   useEffect(() => {
@@ -36,17 +37,24 @@ const SSOLogin = () => {
         }
 
         // Login with the NIP
-        const loginSuccess = await login(token, nip);
+        const loginResult = await login(token, nip);
 
-        if (loginSuccess) {
+        if (loginResult?.success) {
           // Store SSO token in sessionStorage for persistence across page loads
           sessionStorage.setItem('auth_sso_token', token);
-          
+          setLoggedNip(nip);
+
+          if (loginResult.isKonselor) {
+            setStatus('choose_role');
+            return;
+          }
+
+          selectActiveRole('pegawai');
           setStatus('success');
           // Get redirect parameter from URL query params
           const searchParams = new URLSearchParams(location.search);
           const redirect = searchParams.get('redirect');
-          
+
           // Redirect to specified URL or dashboard
           const redirectUrl = redirect && redirect.trim() !== '' ? redirect : '/';
           setTimeout(() => {
@@ -109,6 +117,82 @@ const SSOLogin = () => {
           <p className="mt-2 text-gray-600 dark:text-gray-400">
             Mohon tunggu sebentar...
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleChooseRole = (role) => {
+    selectActiveRole(role);
+    if (role === 'konselor') {
+      navigate('/konselor', { replace: true });
+    } else {
+      navigate(`/detail-pegawai/${loggedNip}`, { replace: true });
+    }
+  };
+
+  if (status === 'choose_role') {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 p-4">
+        <div className="w-full max-w-xl bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden">
+          <div className="px-6 py-5 border-b border-gray-200 dark:border-gray-700">
+            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 mb-2">
+              <i className="fas fa-check-circle" />
+              <span>Verifikasi SSO Berhasil</span>
+            </div>
+            <h2 className="text-xl font-bold text-gray-900 dark:text-white">
+              Pilih Peran Masuk
+            </h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+              Akun Anda terdaftar sebagai Pegawai sekaligus Konselor Manajemen Talenta. Pilih ruang kerja yang ingin dibuka:
+            </p>
+          </div>
+
+          <div className="p-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <button
+              type="button"
+              onClick={() => handleChooseRole('pegawai')}
+              className="group text-left p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-teal-500 dark:hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-900/10 transition-all cursor-pointer flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                  <i className="fas fa-user text-lg" />
+                </div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Sebagai Pegawai
+                </h3>
+                <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Akses profil talenta pribadi, riwayat penilaian, dan pengajuan konsultasi.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300">
+                <span>Buka Detail Pegawai</span>
+                <i className="fas fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleChooseRole('konselor')}
+              className="group text-left p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-[#3085d6] dark:hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-900/20 transition-all cursor-pointer flex flex-col justify-between gap-4"
+            >
+              <div>
+                <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                  <i className="fas fa-user-tie text-lg" />
+                </div>
+                <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                  Sebagai Konselor
+                </h3>
+                <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                  Kelola persetujuan konseling, jawab pertanyaan pegawai, dan atur jadwal Anda.
+                </p>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3085d6] dark:text-blue-300">
+                <span>Buka Portal Konselor</span>
+                <i className="fas fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" />
+              </span>
+            </button>
+          </div>
         </div>
       </div>
     );

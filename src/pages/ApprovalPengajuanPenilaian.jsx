@@ -18,7 +18,7 @@ const STATUS_OPTIONS = [
 const statusClass = (status) => {
   switch ((status || "").toLowerCase()) {
     case "diajukan":
-      return "bg-blue-50 text-blue-500 border border-blue-200";
+      return "bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800";
     case "diterima":
       return "bg-teal-50 text-teal-500 border border-teal-200";
     case "ditolak":

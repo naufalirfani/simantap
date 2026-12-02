@@ -24,6 +24,7 @@ import InputPenilaian from './pages/masterdata/InputPenilaian';
 import StandarKompetensiMSK from './pages/masterdata/StandarKompetensiMSK';
 import SyaratSuksesi from './pages/masterdata/SyaratSuksesi';
 import BobotPenilaian360 from './pages/masterdata/BobotPenilaian360';
+import KonselorManajemenTalenta from './pages/masterdata/KonselorManajemenTalenta';
 import Settings from './pages/Settings';
 import RetensiTalenta from './pages/RetensiTalenta';
 import RencanaSuksesi from './pages/penempatan/RencanaSuksesi';
@@ -32,22 +33,31 @@ import PenetapanTalenta from './pages/penempatan/PenetapanTalenta';
 import PemantauanEvaluasi from './pages/PemantauanEvaluasi';
 import SSOLogin from './pages/SSOLogin';
 import AdminLogin from './pages/AdminLogin';
+import KonselorPortal from './pages/KonselorPortal';
 import NotFound from './pages/NotFound';
 
 // Component to handle role-based routing
 const RoleBasedRoutes = () => {
-  const { user } = useAuth();
+  const { user, isKonselor, activeRole } = useAuth();
   const isAdmin = user?.role === 'Super Admin' || user?.role === 'Admin';
   
-  // If user is not admin, redirect to their detail page
+  // If user is not admin, route between DetailPegawai and KonselorPortal (if active counselor)
   if (!isAdmin && user?.nip) {
+    const defaultPath =
+      isKonselor && activeRole === 'konselor'
+        ? '/konselor'
+        : `/detail-pegawai/${user.nip}`;
+
     return (
       <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900">
         {/* <Sidebar /> */}
         <main className="flex-1 overflow-auto w-full lg:w-auto">
           <Routes>
             <Route path="/detail-pegawai/:nip" element={<DetailPegawai />} />
-            <Route path="*" element={<Navigate to={`/detail-pegawai/${user.nip}`} replace />} />
+            {isKonselor && (
+              <Route path="/konselor" element={<KonselorPortal />} />
+            )}
+            <Route path="*" element={<Navigate to={defaultPath} replace />} />
           </Routes>
         </main>
       </div>
@@ -114,6 +124,7 @@ const RoleBasedRoutes = () => {
           <Route path="/masterdata/jabatan/:jabatanId/syarat-suksesi" element={<SyaratSuksesi />} />
           <Route path="/masterdata/standar-kompetensi-msk" element={<StandarKompetensiMSK />} />
           <Route path="/masterdata/bobot-360" element={<BobotPenilaian360 />} />
+          <Route path="/masterdata/konselor-talenta" element={<KonselorManajemenTalenta />} />
 
           <Route path="/pengaturan" element={<Settings />} />
           <Route path="/detail-pegawai/:nip" element={<DetailPegawai />} />

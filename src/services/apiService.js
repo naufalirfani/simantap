@@ -2161,3 +2161,159 @@ export const cancelSuksesor = async (petaJabatanId) => {
     throw error;
   }
 };
+
+/**
+ * Shared request helper for Konselor Manajemen Talenta endpoints
+ */
+const konselorRequest = async (path, options = {}) => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, { salt: API_TOKEN });
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      "X-API-TOKEN": encryptedToken,
+      ...(options.headers || {}),
+    },
+  });
+
+  const result = await response.json();
+  if (!response.ok || result?.success === false) {
+    throw new Error(result?.message || "Permintaan ke server gagal");
+  }
+  return result;
+};
+
+/**
+ * Fetch all talent management counselors and coverage stats
+ */
+export const fetchKonselors = async ({ q = "", status = "" } = {}) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  const qs = params.toString();
+  return konselorRequest(`/api/konselors${qs ? `?${qs}` : ""}`, { method: "GET" });
+};
+
+/**
+ * Fetch eligible unit kerja (Eselon II & Kantor Daerah) with current counselor coverage
+ */
+export const fetchKonselorUnitKerjaOptions = async () => {
+  return konselorRequest("/api/konselors/unit-kerja-options", { method: "GET" });
+};
+
+/**
+ * Create a new talent management counselor assignment
+ */
+export const createKonselor = async (payload) => {
+  return konselorRequest("/api/konselors", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+};
+
+/**
+ * Update an existing talent management counselor assignment
+ */
+export const updateKonselor = async (id, payload) => {
+  return konselorRequest(`/api/konselors/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+};
+
+/**
+ * Delete a talent management counselor assignment
+ */
+export const deleteKonselor = async (id) => {
+  return konselorRequest(`/api/konselors/${id}`, {
+    method: "DELETE",
+  });
+};
+
+/**
+ * Check if a given NIP is an active talent management counselor
+ */
+export const checkKonselorByNip = async (nip) => {
+  return konselorRequest(`/api/konselors/by-nip/${encodeURIComponent(nip)}`, {
+    method: "GET",
+  });
+};
+
+/**
+ * Counselor Portal APIs (scoped strictly to logged-in counselor via X-User-Nip)
+ */
+const portalRequest = async (path, nip, options = {}) => {
+  return konselorRequest(path, {
+    ...options,
+    headers: {
+      "X-User-Nip": nip || "",
+      ...(options.headers || {}),
+    },
+  });
+};
+
+export const fetchPortalJadwals = async (nip) =>
+  portalRequest("/api/konselor-portal/jadwals", nip, { method: "GET" });
+
+export const syncPortalJadwals = async (nip, slots) =>
+  portalRequest("/api/konselor-portal/jadwals/sync", nip, {
+    method: "POST",
+    body: JSON.stringify({ slots }),
+  });
+
+export const addPortalUnavailableDate = async (nip, payload) =>
+  portalRequest("/api/konselor-portal/unavailable-dates", nip, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const deletePortalUnavailableDate = async (nip, id) =>
+  portalRequest(`/api/konselor-portal/unavailable-dates/${id}`, nip, {
+    method: "DELETE",
+  });
+
+export const fetchPortalKonselings = async (nip, { status = "", q = "" } = {}) => {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (q) params.set("q", q);
+  const qs = params.toString();
+  return portalRequest(`/api/konselor-portal/konselings${qs ? `?${qs}` : ""}`, nip, {
+    method: "GET",
+  });
+};
+
+export const updatePortalKonselingStatus = async (nip, id, payload) =>
+  portalRequest(`/api/konselor-portal/konselings/${id}/status`, nip, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const answerPortalKonselingQuestions = async (nip, id, payload) =>
+  portalRequest(`/api/konselor-portal/konselings/${id}/answer-questions`, nip, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+/**
+ * Employee Counseling APIs (DetailPegawai)
+ */
+export const fetchKonselingAvailableInfo = async (pegawaiId) =>
+  konselorRequest(`/api/konselings/pegawai/${pegawaiId}/available-info`, {
+    method: "GET",
+  });
+
+export const fetchPegawaiKonselings = async (pegawaiId) =>
+  konselorRequest(`/api/konselings/pegawai/${pegawaiId}`, {
+    method: "GET",
+  });
+
+export const submitKonseling = async (payload) =>
+  konselorRequest("/api/konselings", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const deleteKonseling = async (id, pegawaiId) =>
+  konselorRequest(`/api/konselings/${id}?pegawai_id=${encodeURIComponent(pegawaiId)}`, {
+    method: "DELETE",
+  });

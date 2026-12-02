@@ -600,7 +600,7 @@ const SyaratSuksesi = () => {
                           htmlFor="select-pangkat-golongan"
                           className="text-sm font-semibold text-gray-900 dark:text-white cursor-pointer select-none flex items-center gap-1.5"
                         >
-                          <i className="fas fa-id-badge text-blue-600 dark:text-blue-400"></i>
+                          <i className="fas fa-id-badge text-[#3085d6] dark:text-blue-300"></i>
                           Pangkat / Golongan Minimal
                         </label>
                       </div>
@@ -628,7 +628,7 @@ const SyaratSuksesi = () => {
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold ${
                           pangkatGolongan
-                            ? "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300"
+                            ? "bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200"
                             : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
                         }`}
                       >

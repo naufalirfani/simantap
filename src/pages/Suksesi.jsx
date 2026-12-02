@@ -169,8 +169,8 @@ const Suksesi = () => {
         );
       case "1_tahun":
         return (
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-300 dark:border-blue-700 whitespace-nowrap">
-            <i className="fas fa-hourglass-half text-blue-500" aria-hidden="true"></i>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800 whitespace-nowrap">
+            <i className="fas fa-hourglass-half text-[#3085d6] dark:text-blue-300" aria-hidden="true"></i>
             <span>{effectiveLabel}</span>
           </span>
         );
@@ -1746,7 +1746,7 @@ const Suksesi = () => {
                                   <button
                                     type="button"
                                     onClick={() => handleNavigateSyarat(jabatan)}
-                                    className="inline-flex items-center gap-1 px-2 py-1 text-sm font-medium rounded text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/50 transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1 px-2 py-1 text-sm font-medium rounded text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
                                     title="Ubah Syarat Suksesi"
                                   >
                                     <i className="fas fa-edit text-sm"></i>
@@ -2370,7 +2370,7 @@ const Suksesi = () => {
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full font-medium ${
                     rekomendasiPengaturan.pangkat_golongan
-                      ? "bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-700"
+                      ? "bg-blue-50 text-[#3085d6] border border-blue-200 dark:bg-blue-900 dark:text-blue-200 dark:border-blue-800"
                       : "bg-gray-100 text-gray-600 border border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600"
                   }`}
                 >
@@ -2814,13 +2814,13 @@ const Suksesi = () => {
                       <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-750/50">
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span className="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2">
-                            <i className="fas fa-id-badge text-blue-600 dark:text-blue-400"></i>
+                            <i className="fas fa-id-badge text-[#3085d6] dark:text-blue-300"></i>
                             Pangkat / Golongan Minimal
                           </span>
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold ${
                               modalSyaratData.pangkat_golongan
-                                ? "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-300 dark:border-blue-700"
+                                ? "bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-800"
                                 : "bg-gray-200 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
                             }`}
                           >

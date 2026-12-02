@@ -10,6 +10,7 @@ import IconButton from "../components/IconButton";
 import SearchableSelect from "../components/SearchableSelect";
 import PengajuanPenilaianModal from "../components/PengajuanPenilaianModal";
 import PengajuanPenilaianHistory from "../components/PengajuanPenilaianHistory";
+import KonselingPegawaiSection from "../components/KonselingPegawaiSection";
 import {
   fetchPegawaiByNip,
   fetchIndikators,
@@ -59,7 +60,7 @@ const DetailPegawai = () => {
   const { nip } = useParams();
   const navigate = useNavigate();
   const { t } = useSettings();
-  const { user, logout } = useAuth();
+  const { user, logout, isKonselor, selectActiveRole } = useAuth();
   const tutorialStorageKey = "detail-pegawai-pengajuan-tutorial-ignored";
   const isAdmin = user?.role === "Super Admin" || user?.role === "Admin";
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -1474,7 +1475,20 @@ const DetailPegawai = () => {
         </div>
 
         {!isAdmin && (
-          <div className="flex md:justify-end">
+          <div className="flex flex-wrap items-center gap-2 md:justify-end">
+            {isKonselor && (
+              <button
+                type="button"
+                onClick={() => {
+                  selectActiveRole("konselor");
+                  navigate("/konselor");
+                }}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+              >
+                <i className="fas fa-user-tie" />
+                <span>Portal Konselor</span>
+              </button>
+            )}
             <IconButton
               onClick={logout}
               variant="danger"
@@ -2547,7 +2561,7 @@ const DetailPegawai = () => {
                           role="button"
                           tabIndex={0}
                           title={`Lihat instrumen ${ind.name}`}
-                          className="inline-flex items-center text-xs sm:text-sm font-medium text-[#3085d6] dark:text-blue-300 hover:text-blue-800 dark:hover:text-blue-100 bg-blue-100/70 dark:bg-blue-900/40 hover:bg-blue-200/70 dark:hover:bg-blue-900/60 px-2 py-1 rounded transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center text-xs sm:text-sm font-medium text-[#3085d6] dark:text-blue-200 hover:text-[#2075c6] dark:hover:text-blue-100 bg-blue-50 dark:bg-blue-900 hover:bg-blue-100 dark:hover:bg-blue-800 px-2 py-1 rounded transition-colors whitespace-nowrap cursor-pointer"
                         >
                           <i className="fas fa-clipboard-list mr-1.5 text-xs"></i>
                           <span>Lihat Instrumen</span>
@@ -2695,6 +2709,14 @@ const DetailPegawai = () => {
             }
           />
         </div>
+      )}
+
+      {/* Konsultasi Manajemen Talenta */}
+      {pegawaiData && (
+        <KonselingPegawaiSection
+          pegawaiId={pegawaiData.id}
+          canSubmit={!isAdmin || String(user?.nip) === String(nip)}
+        />
       )}
 
       {/* Pengajuan Penilaian Modals */}
@@ -3175,7 +3197,7 @@ const InstrumenIndicatorModal = ({
               <span className="inline-flex items-center rounded-full bg-gray-100 dark:bg-gray-700 px-3 py-1 font-semibold text-gray-600 dark:text-gray-300">
                 {subindikators.length} subindikator
               </span>
-              <span className="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-900/30 px-3 py-1 font-semibold text-[#3085d6] dark:text-blue-300">
+              <span className="inline-flex items-center rounded-full bg-blue-50 dark:bg-blue-900 px-3 py-1 font-semibold text-[#3085d6] dark:text-blue-200">
                 {totalInstrumen} instrumen
               </span>
             </div>
@@ -3341,7 +3363,7 @@ const RiwayatJabatanPanel = ({ data, formatDateIndo }) => {
       return {
         dot: "border-[#3085d6] bg-blue-200 dark:bg-blue-900/40",
         badge:
-          "bg-blue-100 text-[#3085d6] dark:bg-blue-900/30 dark:text-blue-300",
+          "bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200",
       };
     if (e.startsWith("III."))
       return {
@@ -3455,7 +3477,7 @@ const RiwayatSKPPanel = ({ data }) => {
     if (v.includes("SANGAT BAIK") || v.includes("ISTIMEWA"))
       return "bg-teal-100 text-teal-500 dark:bg-teal-900/30 dark:text-teal-400";
     if (v.includes("BAIK"))
-      return "bg-blue-100 text-[#3085d6] dark:bg-blue-900/30 dark:text-blue-300";
+      return "bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200";
     if (v.includes("CUKUP"))
       return "bg-yellow-100 text-yellow-600 dark:bg-yellow-900/30 dark:text-yellow-300";
     return "bg-red-100 text-red-600 dark:bg-red-900/30 dark:text-red-300";
@@ -3660,7 +3682,7 @@ const RiwayatPengembanganPanel = ({ data, formatDateIndo }) => {
       return "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400";
     const v = j.toUpperCase();
     if (v.includes("SEMINAR") || v.includes("WORKSHOP"))
-      return "bg-blue-100 text-[#3085d6] dark:bg-blue-900/30 dark:text-blue-300";
+      return "bg-blue-50 text-[#3085d6] dark:bg-blue-900 dark:text-blue-200";
     if (v.includes("TEKNIS"))
       return "bg-teal-100 text-teal-500 dark:bg-teal-900/30 dark:text-teal-400";
     return "bg-purple-100 text-purple-600 dark:bg-purple-900/30 dark:text-purple-300";
@@ -3960,8 +3982,8 @@ const RiwayatPendidikanPanel = ({ data, formatDateIndo }) => {
       };
     if (l.includes("S-2") || l.includes("MAGISTER"))
       return {
-        bg: "bg-blue-100 dark:bg-blue-900/30",
-        text: "text-[#3085d6] dark:text-blue-300",
+        bg: "bg-blue-50 dark:bg-blue-900",
+        text: "text-[#3085d6] dark:text-blue-200",
         border: "border-blue-200 dark:border-blue-700",
         icon: "graduation-cap",
       };
@@ -4346,7 +4368,7 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
               {activeData?.keterangan || "Proses"}
             </span>
           </div>
-          <div className="w-12 h-12 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-300 flex items-center justify-center text-xl">
+          <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center text-xl">
             <i className="fas fa-tasks"></i>
           </div>
         </div>

@@ -997,7 +997,7 @@ const Indikator = () => {
                                   handleOpenDetailModal(indikator);
                               }}
                             >
-                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-md font-medium bg-[#E7F3FF] border border-blue-500 dark:bg-blue-900/30 dark:border-blue-800 text-blue-800 dark:text-blue-200 cursor-pointer hover:bg-[#bfdbfe] dark:hover:bg-blue-900/50 transition-all duration-200">
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-md font-medium bg-blue-50 border border-blue-200 dark:bg-blue-900 dark:border-blue-800 text-[#3085d6] dark:text-blue-200 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-800 transition-all duration-200">
                                 {indikator.sub_indikators?.length || 0}{" "}
                                 Subindikator
                               </span>
@@ -1689,7 +1689,7 @@ const Indikator = () => {
                                 >
                                   <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${
                                     instrumens.filter(inst => inst.subindikator_id === sub.id).length > 0
-                                      ? "bg-[#E7F3FF] border border-blue-500 dark:bg-blue-900/30 dark:border-blue-800 text-blue-800 dark:text-blue-200 cursor-pointer hover:bg-[#bfdbfe] dark:hover:bg-blue-900/50 transition-all duration-200"
+                                      ? "bg-blue-50 border border-blue-200 dark:bg-blue-900 dark:border-blue-800 text-[#3085d6] dark:text-blue-200 cursor-pointer hover:bg-blue-100 dark:hover:bg-blue-800 transition-all duration-200"
                                       : "bg-gray-50 border border-gray-200 dark:bg-gray-900/30 dark:border-gray-800 text-gray-600 dark:text-gray-400"
                                   }`}>
                                     {(() => {

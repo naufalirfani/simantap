@@ -342,8 +342,8 @@ const PengajuanPenilaianModal = ({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
-          <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-blue-800 dark:border-blue-900/60 dark:bg-blue-900/20 dark:text-blue-200">
-            <i className="fas fa-circle-info mt-0.5 text-blue-500" />
+          <div className="flex items-start gap-3 rounded-lg border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-[#3085d6] dark:border-blue-800 dark:bg-blue-900 dark:text-blue-200">
+            <i className="fas fa-circle-info mt-0.5 text-[#3085d6] dark:text-blue-300" />
             <p>
               Penilaian yang akan digunakan untuk setiap subindikator adalah penilaian terakhir yang sudah diterima.
             </p>

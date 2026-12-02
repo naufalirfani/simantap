@@ -483,7 +483,7 @@ const PengajuanPenilaianHistory = ({
                           type="button"
                           onClick={() => handlePreviewBerkas(pengajuan)}
                           disabled={!hasBerkas(pengajuan)}
-                          className="cursor-pointer px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-blue-50 text-[#3085d6] hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-blue-900/40 dark:text-blue-200 dark:hover:bg-blue-900/60"
+                          className="cursor-pointer px-3 py-2 rounded-lg text-sm font-medium transition-colors bg-blue-50 text-[#3085d6] hover:bg-blue-100 disabled:opacity-50 disabled:cursor-not-allowed dark:bg-blue-900 dark:text-blue-200 dark:hover:bg-blue-800"
                         >
                           <i className="fas fa-eye mr-2"></i>
                           Lihat
