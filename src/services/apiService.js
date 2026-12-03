@@ -2302,6 +2302,30 @@ export const answerPortalKonselingQuestions = async (nip, id, payload) =>
   });
 
 /**
+ * Admin Monitoring: Fetch all counseling sessions with filters and stats
+ */
+export const fetchAdminKonselings = async ({
+  q = "",
+  status = "",
+  unit_kerja = "",
+  konselor_id = "",
+  tanggal_dari = "",
+  tanggal_sampai = "",
+} = {}) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  if (unit_kerja) params.set("unit_kerja", unit_kerja);
+  if (konselor_id) params.set("konselor_id", konselor_id);
+  if (tanggal_dari) params.set("tanggal_dari", tanggal_dari);
+  if (tanggal_sampai) params.set("tanggal_sampai", tanggal_sampai);
+  const qs = params.toString();
+  return konselorRequest(`/api/konselings${qs ? `?${qs}` : ""}`, {
+    method: "GET",
+  });
+};
+
+/**
  * Employee Counseling APIs (DetailPegawai)
  */
 export const fetchKonselingAvailableInfo = async (pegawaiId) =>

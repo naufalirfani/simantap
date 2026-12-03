@@ -34,6 +34,7 @@ import PemantauanEvaluasi from './pages/PemantauanEvaluasi';
 import SSOLogin from './pages/SSOLogin';
 import AdminLogin from './pages/AdminLogin';
 import KonselorPortal from './pages/KonselorPortal';
+import KonsultasiManajemenTalenta from './pages/KonsultasiManajemenTalenta';
 import NotFound from './pages/NotFound';
 
 // Component to handle role-based routing
@@ -109,6 +110,7 @@ const RoleBasedRoutes = () => {
           <Route path="/approval-pengajuan/:id" element={<ApprovalPengajuanPenilaianDetail />} />
           <Route path="/approval-pengajuan-penilaian" element={<ApprovalPengajuanPenilaian />} />
           <Route path="/approval-pengajuan-penilaian/:id" element={<ApprovalPengajuanPenilaianDetail />} />
+          <Route path="/konsultasi-manajemen-talenta" element={<KonsultasiManajemenTalenta />} />
           
           {/* Masterdata */}
           <Route path="/masterdata/unit-kerja" element={<UnitKerja />} />

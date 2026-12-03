@@ -207,6 +207,11 @@ const Sidebar = () => {
           badge: pendingApprovalCount,
         },
         {
+          path: "/konsultasi-manajemen-talenta",
+          label: "Konsultasi Manajemen Talenta",
+          icon: "fas fa-comments",
+        },
+        {
           path: "/masterdata",
           label: t("masterdata"),
           icon: "fas fa-database",

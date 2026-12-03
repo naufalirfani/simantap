@@ -1,0 +1,668 @@
+import { useCallback, useEffect, useState } from "react";
+import Swal from "sweetalert2";
+import Breadcrumb from "../components/Breadcrumb";
+import { PRIMARY_COLORS } from "../config/colors";
+import {
+  fetchAdminKonselings,
+  fetchKonselingRekamanBlobUrl,
+} from "../services/apiService";
+
+const STATUS_BADGE = {
+  Diajukan:
+    "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800",
+  Diterima:
+    "bg-blue-50 text-[#3085d6] border border-blue-200 dark:bg-blue-900 dark:text-blue-200 dark:border-blue-800",
+  Selesai:
+    "bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
+  Ditolak:
+    "bg-red-50 text-red-700 border border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800",
+  Dibatalkan:
+    "bg-gray-100 text-gray-600 border border-gray-200 dark:bg-gray-700 dark:text-gray-300 dark:border-gray-600",
+};
+
+const formatTanggalIndo = (dateStr) => {
+  if (!dateStr) return "-";
+  const d = new Date(dateStr + "T00:00:00");
+  if (Number.isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  });
+};
+
+const Avatar = ({ src, name }) => {
+  if (src) {
+    const imgSrc =
+      src.startsWith("data:") || src.startsWith("http")
+        ? src
+        : `data:image/jpeg;base64,${src}`;
+    return (
+      <img
+        src={imgSrc}
+        alt={name}
+        className="w-9 h-9 rounded-full object-cover border border-gray-200 dark:border-gray-700 flex-shrink-0"
+      />
+    );
+  }
+  const initials = String(name || "?")
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0])
+    .join("")
+    .toUpperCase();
+  return (
+    <div className="w-9 h-9 rounded-full bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 text-sm font-semibold flex items-center justify-center flex-shrink-0">
+      {initials || "?"}
+    </div>
+  );
+};
+
+const KonsultasiManajemenTalenta = () => {
+  const [konselings, setKonselings] = useState([]);
+  const [stats, setStats] = useState({
+    total: 0,
+    Diajukan: 0,
+    Diterima: 0,
+    Selesai: 0,
+    Ditolak: 0,
+    Dibatalkan: 0,
+  });
+  const [filterOptions, setFilterOptions] = useState({
+    unit_kerjas: [],
+    konselors: [],
+  });
+
+  const [statusFilter, setStatusFilter] = useState("");
+  const [unitFilter, setUnitFilter] = useState("");
+  const [konselorFilter, setKonselorFilter] = useState("");
+  const [searchQ, setSearchQ] = useState("");
+  const [tanggalDari, setTanggalDari] = useState("");
+  const [tanggalSampai, setTanggalSampai] = useState("");
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+
+  // Detail modal/drawer state
+  const [selectedItem, setSelectedItem] = useState(null);
+  const [videoUrl, setVideoUrl] = useState(null);
+  const [loadingVideo, setLoadingVideo] = useState(false);
+
+  useEffect(() => {
+    document.title = "Konsultasi Manajemen Talenta | SIMANTAP";
+  }, []);
+
+  const loadData = useCallback(async () => {
+    try {
+      setLoading(true);
+      setError(null);
+      const res = await fetchAdminKonselings({
+        q: searchQ,
+        status: statusFilter,
+        unit_kerja: unitFilter,
+        konselor_id: konselorFilter,
+        tanggal_dari: tanggalDari,
+        tanggal_sampai: tanggalSampai,
+      });
+      setKonselings(res?.data || []);
+      if (res?.stats) setStats(res.stats);
+      if (res?.filters) setFilterOptions(res.filters);
+    } catch (err) {
+      setError(err.message || "Gagal memuat data konsultasi manajemen talenta");
+    } finally {
+      setLoading(false);
+    }
+  }, [searchQ, statusFilter, unitFilter, konselorFilter, tanggalDari, tanggalSampai]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleOpenDetail = (item) => {
+    setSelectedItem(item);
+    setVideoUrl(null);
+  };
+
+  const handleLoadVideo = async (id) => {
+    try {
+      setLoadingVideo(true);
+      const url = await fetchKonselingRekamanBlobUrl(id);
+      setVideoUrl(url);
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Memuat Video",
+        text: err.message || "Tidak dapat memutar file rekaman.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setLoadingVideo(false);
+    }
+  };
+
+  const handleResetFilters = () => {
+    setStatusFilter("");
+    setUnitFilter("");
+    setKonselorFilter("");
+    setSearchQ("");
+    setTanggalDari("");
+    setTanggalSampai("");
+  };
+
+  const hasActiveFilters = Boolean(
+    statusFilter || unitFilter || konselorFilter || searchQ || tanggalDari || tanggalSampai
+  );
+
+  const summaryItems = [
+    { key: "", label: "Total Konsultasi", count: stats.total },
+    { key: "Diajukan", label: "Diajukan", count: stats.Diajukan },
+    { key: "Diterima", label: "Diterima", count: stats.Diterima },
+    { key: "Selesai", label: "Selesai", count: stats.Selesai },
+    { key: "Ditolak", label: "Ditolak", count: stats.Ditolak },
+    { key: "Dibatalkan", label: "Dibatalkan", count: stats.Dibatalkan },
+  ];
+
+  return (
+    <div className="p-4 md:p-6 lg:p-8 max-w-[1440px] mx-auto">
+      <Breadcrumb />
+
+      {/* Page Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+          <h1 className="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white tracking-tight">
+            Konsultasi Manajemen Talenta
+          </h1>
+          <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
+            Pantau seluruh pengajuan dan pelaksanaan konseling manajemen talenta antara pegawai dan konselor unit kerja.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={loadData}
+          disabled={loading}
+          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer self-start sm:self-auto"
+        >
+          <i className={`fas fa-sync ${loading ? "fa-spin" : ""}`} />
+          <span>Muat Ulang</span>
+        </button>
+      </div>
+
+      {/* Unified Clickable Status Strip */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs mb-6 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 divide-y sm:divide-y-0 sm:divide-x divide-gray-200 dark:divide-gray-700 overflow-hidden">
+        {summaryItems.map((item) => {
+          const active = statusFilter === item.key;
+          return (
+            <button
+              key={item.key || "all"}
+              type="button"
+              onClick={() => setStatusFilter(item.key)}
+              className={`p-4 text-left transition-colors cursor-pointer ${
+                active
+                  ? "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
+                  : "hover:bg-gray-50 dark:hover:bg-gray-700/40"
+              }`}
+            >
+              <div
+                className={`text-sm font-medium ${
+                  active
+                    ? "text-[#3085d6] dark:text-blue-200"
+                    : "text-gray-500 dark:text-gray-400"
+                }`}
+              >
+                {item.label}
+              </div>
+              <div
+                className={`mt-1 text-2xl font-bold ${
+                  active
+                    ? "text-[#3085d6] dark:text-white"
+                    : "text-gray-900 dark:text-white"
+                }`}
+              >
+                {item.count}
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Error State */}
+      {error && !loading && (
+        <div className="mb-6 rounded-xl border border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-900/20 p-4 flex items-center justify-between gap-3">
+          <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+          <button
+            type="button"
+            onClick={loadData}
+            className="text-sm font-semibold text-red-700 dark:text-red-300 hover:underline cursor-pointer"
+          >
+            Coba Lagi
+          </button>
+        </div>
+      )}
+
+      {/* Main Workspace */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
+        {/* Filter Bar */}
+        <div className="p-4 border-b border-gray-200 dark:border-gray-700 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-3 items-center">
+          <div className="lg:col-span-3 relative">
+            <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+            <input
+              type="text"
+              value={searchQ}
+              onChange={(e) => setSearchQ(e.target.value)}
+              placeholder="Cari pegawai, konselor, atau keperluan..."
+              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+            />
+          </div>
+
+          <div className="lg:col-span-3">
+            <select
+              value={unitFilter}
+              onChange={(e) => setUnitFilter(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
+            >
+              <option value="">Semua Unit Kerja</option>
+              {(filterOptions.unit_kerjas || []).map((uk) => (
+                <option key={uk} value={uk}>
+                  {uk}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-2">
+            <select
+              value={konselorFilter}
+              onChange={(e) => setKonselorFilter(e.target.value)}
+              className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
+            >
+              <option value="">Semua Konselor</option>
+              {(filterOptions.konselors || []).map((k) => (
+                <option key={k.id} value={k.id}>
+                  {k.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="lg:col-span-3 flex items-center gap-2">
+            <input
+              type="date"
+              value={tanggalDari}
+              onChange={(e) => setTanggalDari(e.target.value)}
+              title="Dari tanggal"
+              className="w-full px-2.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
+            />
+            <span className="text-sm text-gray-400">–</span>
+            <input
+              type="date"
+              value={tanggalSampai}
+              onChange={(e) => setTanggalSampai(e.target.value)}
+              title="Sampai tanggal"
+              className="w-full px-2.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
+            />
+            {hasActiveFilters && (
+              <button
+                type="button"
+                onClick={handleResetFilters}
+                title="Reset filter"
+                className="px-3 py-2 rounded-lg text-sm font-semibold text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer flex-shrink-0"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Table */}
+        {loading ? (
+          <div className="p-6 space-y-3">
+            {[1, 2, 3, 4].map((i) => (
+              <div
+                key={i}
+                className="h-16 rounded-lg bg-gray-100 dark:bg-gray-700/40 animate-pulse"
+              />
+            ))}
+          </div>
+        ) : konselings.length === 0 ? (
+          <div className="p-12 text-center">
+            <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mx-auto mb-3">
+              <i className="fas fa-comments text-lg" />
+            </div>
+            <h3 className="text-base font-semibold text-gray-900 dark:text-white">
+              Belum Ada Data Konsultasi
+            </h3>
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+              {hasActiveFilters
+                ? "Tidak ada sesi konsultasi yang sesuai dengan filter pencarian Anda."
+                : "Pengajuan dan pelaksanaan konsultasi manajemen talenta akan tampil di sini."}
+            </p>
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 text-sm font-semibold text-gray-600 dark:text-gray-300">
+                  <th className="py-3.5 px-4">Pegawai</th>
+                  <th className="py-3.5 px-4">Konselor & Unit</th>
+                  <th className="py-3.5 px-4">Jadwal Sesi</th>
+                  <th className="py-3.5 px-4">Keperluan</th>
+                  <th className="py-3.5 px-4">Status</th>
+                  <th className="py-3.5 px-4 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                {konselings.map((item) => {
+                  const emp = item.pegawai || {};
+                  const kEmp = item.konselor?.pegawai || {};
+                  const qCount = (item.pertanyaan || []).length;
+
+                  return (
+                    <tr
+                      key={item.id}
+                      className="hover:bg-gray-50/80 dark:hover:bg-gray-700/30 transition-colors align-top"
+                    >
+                      <td className="py-4 px-4">
+                        <div className="flex items-start gap-3">
+                          <Avatar src={emp.avatar} name={emp.name} />
+                          <div>
+                            <div className="font-semibold text-gray-900 dark:text-white">
+                              {emp.name || "-"}
+                            </div>
+                            <div className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                              {emp.nip || "-"}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4">
+                        <div className="font-semibold text-gray-900 dark:text-white">
+                          {kEmp.name || "-"}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                          {item.unit_kerja || "-"}
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4 whitespace-nowrap">
+                        <div className="font-medium text-gray-900 dark:text-white">
+                          {formatTanggalIndo(item.tanggal)}
+                        </div>
+                        <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                          {item.jam_mulai} – {item.jam_selesai} WIB
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4 max-w-xs">
+                        <p className="text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
+                          {item.keperluan}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap gap-2">
+                          {qCount > 0 && (
+                            <span className="inline-flex items-center gap-1 text-sm text-[#3085d6] dark:text-blue-300 font-medium">
+                              <i className="fas fa-question-circle" />
+                              {qCount} pertanyaan
+                            </span>
+                          )}
+                          {item.rekaman_type && (
+                            <span className="inline-flex items-center gap-1 text-sm text-emerald-700 dark:text-emerald-300 font-medium">
+                              <i className="fas fa-video" />
+                              Ada rekaman
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      <td className="py-4 px-4">
+                        <span
+                          className={`inline-flex px-3 py-1 rounded-full text-sm font-semibold ${
+                            STATUS_BADGE[item.status] || STATUS_BADGE.Diajukan
+                          }`}
+                        >
+                          {item.status}
+                        </span>
+                      </td>
+
+                      <td className="py-4 px-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDetail(item)}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                        >
+                          <i className="fas fa-eye" />
+                          <span>Detail</span>
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Detail Modal */}
+      {selectedItem && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
+          onClick={() => setSelectedItem(null)}
+        >
+          <div
+            className="w-full max-w-3xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between gap-3">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h2 className="text-lg font-bold text-gray-900 dark:text-white">
+                  Detail Konsultasi Talenta
+                </h2>
+                <span
+                  className={`px-3 py-0.5 rounded-full text-sm font-semibold ${
+                    STATUS_BADGE[selectedItem.status] || STATUS_BADGE.Diajukan
+                  }`}
+                >
+                  {selectedItem.status}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedItem(null)}
+                className="p-2 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+              >
+                <i className="fas fa-times" />
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-5 text-sm">
+              {/* Pegawai & Konselor */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
+                  <div className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                    Pegawai
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Avatar
+                      src={selectedItem.pegawai?.avatar}
+                      name={selectedItem.pegawai?.name}
+                    />
+                    <div>
+                      <div className="font-semibold text-gray-900 dark:text-white">
+                        {selectedItem.pegawai?.name || "-"}
+                      </div>
+                      <div className="text-gray-500 dark:text-gray-400 font-mono">
+                        {selectedItem.pegawai?.nip || "-"}
+                      </div>
+                      <div className="text-gray-600 dark:text-gray-300 mt-0.5">
+                        {selectedItem.pegawai?.jabatan_name || "-"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
+                  <div className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-2">
+                    Konselor & Unit Kerja
+                  </div>
+                  <div className="flex items-start gap-3">
+                    <Avatar
+                      src={selectedItem.konselor?.pegawai?.avatar}
+                      name={selectedItem.konselor?.pegawai?.name}
+                    />
+                    <div>
+                      <div className="font-semibold text-gray-900 dark:text-white">
+                        {selectedItem.konselor?.pegawai?.name || "-"}
+                      </div>
+                      <div className="text-gray-500 dark:text-gray-400 font-mono">
+                        {selectedItem.konselor?.pegawai?.nip || "-"}
+                      </div>
+                      <div className="text-gray-600 dark:text-gray-300 mt-0.5">
+                        {selectedItem.unit_kerja || "-"}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Jadwal */}
+              <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="font-semibold text-gray-600 dark:text-gray-300">
+                    Jadwal Sesi:{" "}
+                  </span>
+                  <span className="font-semibold text-gray-900 dark:text-white">
+                    {formatTanggalIndo(selectedItem.tanggal)} • {selectedItem.jam_mulai} – {selectedItem.jam_selesai} WIB
+                  </span>
+                </div>
+              </div>
+
+              {/* Keperluan */}
+              <div>
+                <h3 className="font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                  Keperluan Konsultasi
+                </h3>
+                <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-gray-800 dark:text-gray-200 whitespace-pre-line">
+                  {selectedItem.keperluan}
+                </div>
+              </div>
+
+              {/* Pertanyaan & Jawaban */}
+              <div>
+                <h3 className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                  Pertanyaan & Jawaban ({(selectedItem.pertanyaan || []).length})
+                </h3>
+                {(selectedItem.pertanyaan || []).length === 0 ? (
+                  <p className="text-gray-500 dark:text-gray-400 italic">
+                    Tidak ada pertanyaan tertulis.
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {(selectedItem.pertanyaan || []).map((q, idx) => (
+                      <div
+                        key={q.id || idx}
+                        className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/30 space-y-1.5"
+                      >
+                        <div className="font-semibold text-gray-900 dark:text-white">
+                          {idx + 1}. {q.pertanyaan}
+                        </div>
+                        {q.jawaban ? (
+                          <div className="text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-[#3085d6]">
+                            <span className="font-semibold text-[#3085d6] dark:text-blue-300">
+                              Jawaban Konselor:{" "}
+                            </span>
+                            {q.jawaban}
+                          </div>
+                        ) : (
+                          <div className="italic text-gray-400">
+                            Belum dijawab oleh konselor.
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Catatan Konselor */}
+              {selectedItem.catatan_konselor && (
+                <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 text-[#3085d6] dark:text-blue-200">
+                  <span className="font-semibold">Catatan Konselor: </span>
+                  {selectedItem.catatan_konselor}
+                </div>
+              )}
+
+              {/* Rekaman */}
+              {selectedItem.rekaman_type && (
+                <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/30 space-y-2.5">
+                  <div className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                    <i className="fas fa-video text-[#3085d6] dark:text-blue-300" />
+                    <span>Rekaman Hasil Konsultasi</span>
+                  </div>
+
+                  {selectedItem.rekaman_type === "link" && selectedItem.rekaman_url && (
+                    <a
+                      href={selectedItem.rekaman_url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors"
+                    >
+                      <i className="fas fa-external-link-alt" />
+                      <span>Buka Tautan Rekaman</span>
+                    </a>
+                  )}
+
+                  {selectedItem.rekaman_type === "file" && (
+                    <div className="space-y-2.5">
+                      <div className="flex flex-wrap items-center gap-3">
+                        <span className="text-gray-700 dark:text-gray-300">
+                          {selectedItem.rekaman_filename || "rekaman-konsultasi.mp4"}
+                        </span>
+                        {!videoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => handleLoadVideo(selectedItem.id)}
+                            disabled={loadingVideo}
+                            className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                          >
+                            {loadingVideo ? (
+                              <i className="fas fa-spinner fa-spin" />
+                            ) : (
+                              <i className="fas fa-play" />
+                            )}
+                            <span>Putar Video</span>
+                          </button>
+                        )}
+                      </div>
+                      {videoUrl && (
+                        <video
+                          controls
+                          src={videoUrl}
+                          className="w-full rounded-lg border border-gray-200 dark:border-gray-700 bg-black"
+                        />
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setSelectedItem(null)}
+                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default KonsultasiManajemenTalenta;
