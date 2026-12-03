@@ -19,6 +19,7 @@ import {
   syncPenilaian,
   fetchSyncPenilaianStatus,
   downloadLampiranAsesmenById,
+  checkPortalPegawaiAccess,
 } from "../services/apiService";
 import {
   loadKotakConfig,
@@ -74,6 +75,7 @@ const DetailPegawai = () => {
   const [showPersonalModal, setShowPersonalModal] = useState(false);
   const [showEmploymentModal, setShowEmploymentModal] = useState(false);
   const [openKonsultasiTrigger, setOpenKonsultasiTrigger] = useState(0);
+  const [counselorAccessChecked, setCounselorAccessChecked] = useState(false);
   const [selectedRiwayatAsesmenId, setSelectedRiwayatAsesmenId] = useState("");
   const [downloadingLampiranId, setDownloadingLampiranId] = useState("");
   const [isSyncingPenilaian, setIsSyncingPenilaian] = useState(false);
@@ -228,14 +230,50 @@ const DetailPegawai = () => {
     return awards;
   };
 
-  useEffect(() => {
-    if (user?.nip && !isAdmin && nip && String(user.nip) !== String(nip)) {
-      navigate(`/detail-pegawai/${user.nip}`, { replace: true });
-      return;
-    }
+  const isOwnProfile = Boolean(user?.nip && nip && String(user.nip) === String(nip));
+  const isCounselorViewingClient = Boolean(!isAdmin && isKonselor && !isOwnProfile);
 
-    document.title = `Detail Pegawai | SIMANTAP`;
-    fetchDetailPegawai();
+  useEffect(() => {
+    let cancelled = false;
+
+    const initAccessAndLoad = async () => {
+      if (user?.nip && !isAdmin && nip && String(user.nip) !== String(nip)) {
+        if (!isKonselor) {
+          navigate(`/detail-pegawai/${user.nip}`, { replace: true });
+          return;
+        }
+
+        try {
+          const accessRes = await checkPortalPegawaiAccess(user.nip, nip);
+          if (cancelled) return;
+          if (!accessRes?.allowed) {
+            await Swal.fire({
+              icon: "warning",
+              title: "Akses Dibatasi",
+              text: "Detail pegawai hanya dapat diakses oleh konselor yang bersangkutan saat pengajuan konseling berstatus Diterima.",
+              confirmButtonColor: PRIMARY_COLORS.blue,
+            });
+            navigate("/konselor", { replace: true });
+            return;
+          }
+          setCounselorAccessChecked(true);
+        } catch {
+          if (!cancelled) {
+            navigate("/konselor", { replace: true });
+          }
+          return;
+        }
+      } else {
+        setCounselorAccessChecked(true);
+      }
+
+      if (cancelled) return;
+      document.title = `Detail Pegawai | SIMANTAP`;
+      fetchDetailPegawai();
+    };
+
+    initAccessAndLoad();
+
     // Ensure Poppins font is available for chart tooltips and labels
     const fontLinkHref =
       "https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap";
@@ -255,6 +293,7 @@ const DetailPegawai = () => {
       document.head.appendChild(fontLink);
     }
     return () => {
+      cancelled = true;
       // remove injected font link if we added it
       if (
         fontLink &&
@@ -265,7 +304,7 @@ const DetailPegawai = () => {
         fontLink.parentNode.removeChild(fontLink);
       }
     };
-  }, [nip, user?.nip, isAdmin, navigate]);
+  }, [nip, user?.nip, isAdmin, isKonselor, navigate]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1459,6 +1498,19 @@ const DetailPegawai = () => {
     },
   };
 
+  if (!counselorAccessChecked) {
+    return (
+      <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-4 border-gray-200 dark:border-gray-700 border-t-teal-500 mx-auto"></div>
+          <p className="mt-3 text-sm text-gray-600 dark:text-gray-300">
+            Memeriksa izin akses...
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto p-4 md:p-6 lg:p-8">
       {/* Breadcrumb */}
@@ -1486,19 +1538,21 @@ const DetailPegawai = () => {
                 }}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
               >
-                <i className="fas fa-user-tie" />
-                <span>Portal Konselor</span>
+                <i className={isCounselorViewingClient ? "fas fa-arrow-left" : "fas fa-user-tie"} />
+                <span>{isCounselorViewingClient ? "Kembali ke Portal Konselor" : "Portal Konselor"}</span>
               </button>
             )}
-            <IconButton
-              onClick={logout}
-              variant="danger"
-              title="Keluar"
-              size="lg"
-            >
-              <i className="fas fa-right-from-bracket mr-2" />
-              Keluar
-            </IconButton>
+            {!isCounselorViewingClient && (
+              <IconButton
+                onClick={logout}
+                variant="danger"
+                title="Keluar"
+                size="lg"
+              >
+                <i className="fas fa-right-from-bracket mr-2" />
+                Keluar
+              </IconButton>
+            )}
           </div>
         )}
       </div>
@@ -1629,7 +1683,7 @@ const DetailPegawai = () => {
                             Sinkronisasi Data
                           </IconButton>
                         </div>
-                        {(!isAdmin || String(user?.nip) === String(nip)) && (
+                        {!isCounselorViewingClient && (!isAdmin || String(user?.nip) === String(nip)) && (
                           <IconButton
                             onClick={() => setOpenKonsultasiTrigger((n) => n + 1)}
                             variant="primary"
@@ -2007,7 +2061,7 @@ const DetailPegawai = () => {
               ></i>
               Penilaian Kompetensi dan Potensi
             </h3>
-            {(!isAdmin || String(user?.nip) === String(nip)) && (
+            {!isCounselorViewingClient && (!isAdmin || String(user?.nip) === String(nip)) && (
               <IconButton
                 onClick={() => setOpenKonsultasiTrigger((n) => n + 1)}
                 variant="primary"
@@ -2739,7 +2793,7 @@ const DetailPegawai = () => {
       )}
 
       {/* Konsultasi Manajemen Talenta */}
-      {pegawaiData && (
+      {pegawaiData && !isCounselorViewingClient && (
         <KonselingPegawaiSection
           pegawaiId={pegawaiData.id}
           canSubmit={!isAdmin || String(user?.nip) === String(nip)}

@@ -772,13 +772,30 @@ const KonselorPortal = () => {
                         </div>
                       </div>
 
-                      <span
-                        className={`px-3 py-1 rounded-full text-sm font-semibold self-start ${
-                          STATUS_BADGE[selectedKonseling.status] || STATUS_BADGE.Diajukan
-                        }`}
-                      >
-                        {selectedKonseling.status}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-2 self-start">
+                        {selectedKonseling.status === "Diterima" &&
+                          selectedKonseling.pegawai?.nip && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                navigate(
+                                  `/detail-pegawai/${selectedKonseling.pegawai.nip}`
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                            >
+                              <i className="fas fa-id-card" />
+                              <span>Lihat Detail Pegawai</span>
+                            </button>
+                          )}
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
+                            STATUS_BADGE[selectedKonseling.status] || STATUS_BADGE.Diajukan
+                          }`}
+                        >
+                          {selectedKonseling.status}
+                        </span>
+                      </div>
                     </div>
 
                     {/* Schedule & Keperluan */}

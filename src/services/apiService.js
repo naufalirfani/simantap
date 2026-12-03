@@ -2282,6 +2282,13 @@ export const fetchPortalKonselings = async (nip, { status = "", q = "" } = {}) =
   });
 };
 
+export const checkPortalPegawaiAccess = async (counselorNip, targetPegawaiNip) =>
+  portalRequest(
+    `/api/konselor-portal/pegawai/${encodeURIComponent(targetPegawaiNip)}/access`,
+    counselorNip,
+    { method: "GET" }
+  );
+
 export const updatePortalKonselingStatus = async (nip, id, payload) =>
   portalRequest(`/api/konselor-portal/konselings/${id}/status`, nip, {
     method: "POST",
