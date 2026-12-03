@@ -2317,3 +2317,49 @@ export const deleteKonseling = async (id, pegawaiId) =>
   konselorRequest(`/api/konselings/${id}?pegawai_id=${encodeURIComponent(pegawaiId)}`, {
     method: "DELETE",
   });
+
+export const uploadPortalKonselingRekaman = async (nip, id, { rekaman_type, rekaman_url, rekaman_file }) => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, { salt: API_TOKEN });
+  const formData = new FormData();
+  formData.append("rekaman_type", rekaman_type);
+  if (rekaman_type === "link") {
+    formData.append("rekaman_url", rekaman_url);
+  } else if (rekaman_file) {
+    formData.append("rekaman_file", rekaman_file);
+  }
+
+  const response = await fetch(`${API_BASE_URL}/api/konselor-portal/konselings/${id}/rekaman`, {
+    method: "POST",
+    headers: {
+      "X-API-TOKEN": encryptedToken,
+      "X-User-Nip": nip || "",
+    },
+    body: formData,
+  });
+
+  const result = await response.json();
+  if (!response.ok || result?.success === false) {
+    throw new Error(result?.message || "Gagal mengunggah rekaman konsultasi");
+  }
+  return result;
+};
+
+export const deletePortalKonselingRekaman = async (nip, id) =>
+  portalRequest(`/api/konselor-portal/konselings/${id}/rekaman`, nip, {
+    method: "DELETE",
+  });
+
+export const fetchKonselingRekamanBlobUrl = async (id) => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, { salt: API_TOKEN });
+  const response = await fetch(`${API_BASE_URL}/api/konselings/${id}/rekaman`, {
+    method: "GET",
+    headers: {
+      "X-API-TOKEN": encryptedToken,
+    },
+  });
+  if (!response.ok) {
+    throw new Error("Gagal memuat file rekaman konsultasi");
+  }
+  const blob = await response.blob();
+  return URL.createObjectURL(blob);
+};

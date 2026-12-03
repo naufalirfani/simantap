@@ -73,6 +73,7 @@ const DetailPegawai = () => {
   const [isMobile, setIsMobile] = useState(false);
   const [showPersonalModal, setShowPersonalModal] = useState(false);
   const [showEmploymentModal, setShowEmploymentModal] = useState(false);
+  const [openKonsultasiTrigger, setOpenKonsultasiTrigger] = useState(0);
   const [selectedRiwayatAsesmenId, setSelectedRiwayatAsesmenId] = useState("");
   const [downloadingLampiranId, setDownloadingLampiranId] = useState("");
   const [isSyncingPenilaian, setIsSyncingPenilaian] = useState(false);
@@ -1611,21 +1612,34 @@ const DetailPegawai = () => {
                           Info Kepegawaian
                         </IconButton>
                       </div>
-                      <div ref={syncButtonRef} className="inline-block">
-                        <IconButton
-                          onClick={handleSyncPenilaian}
-                          variant="purple"
-                          size="lg"
-                          disabled={isSyncingPenilaian}
-                          title="Sinkronisasi Penilaian"
-                        >
-                          {isSyncingPenilaian ? (
-                            <i className="fas fa-spinner fa-spin mr-2"></i>
-                          ) : (
-                            <i className="fas fa-sync mr-2"></i>
-                          )}
-                          Sinkronisasi Data
-                        </IconButton>
+                      <div className="flex flex-wrap items-center gap-2 mt-3">
+                        <div ref={syncButtonRef} className="inline-block">
+                          <IconButton
+                            onClick={handleSyncPenilaian}
+                            variant="purple"
+                            size="lg"
+                            disabled={isSyncingPenilaian}
+                            title="Sinkronisasi Penilaian"
+                          >
+                            {isSyncingPenilaian ? (
+                              <i className="fas fa-spinner fa-spin mr-2"></i>
+                            ) : (
+                              <i className="fas fa-sync mr-2"></i>
+                            )}
+                            Sinkronisasi Data
+                          </IconButton>
+                        </div>
+                        {(!isAdmin || String(user?.nip) === String(nip)) && (
+                          <IconButton
+                            onClick={() => setOpenKonsultasiTrigger((n) => n + 1)}
+                            variant="primary"
+                            size="lg"
+                            title="Ajukan Konsultasi Manajemen Talenta"
+                          >
+                            <i className="fas fa-comments mr-2"></i>
+                            Ajukan Konsultasi
+                          </IconButton>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -1985,13 +1999,26 @@ const DetailPegawai = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Competency Radar Chart with Tabs */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 h-full">
-          <h3 className="text-lg font-bold text-gray-800 dark:text-white mb-4 flex items-center gap-2">
-            <i
-              className="fas fa-chart-bar"
-              style={{ color: PRIMARY_COLORS.teal }}
-            ></i>
-            Penilaian Kompetensi dan Potensi
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h3 className="text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2">
+              <i
+                className="fas fa-chart-bar"
+                style={{ color: PRIMARY_COLORS.teal }}
+              ></i>
+              Penilaian Kompetensi dan Potensi
+            </h3>
+            {(!isAdmin || String(user?.nip) === String(nip)) && (
+              <IconButton
+                onClick={() => setOpenKonsultasiTrigger((n) => n + 1)}
+                variant="primary"
+                size="lg"
+                title="Ajukan Konsultasi Manajemen Talenta"
+              >
+                <i className="fas fa-comments mr-2"></i>
+                Ajukan Konsultasi
+              </IconButton>
+            )}
+          </div>
           {loadingCompetency ? (
             <div className="flex items-center justify-center py-20">
               <div className="text-center">
@@ -2716,6 +2743,7 @@ const DetailPegawai = () => {
         <KonselingPegawaiSection
           pegawaiId={pegawaiData.id}
           canSubmit={!isAdmin || String(user?.nip) === String(nip)}
+          openModalTrigger={openKonsultasiTrigger}
         />
       )}
 

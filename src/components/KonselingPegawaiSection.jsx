@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Swal from "sweetalert2";
+import IconButton from "./IconButton";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
   deleteKonseling,
   fetchKonselingAvailableInfo,
+  fetchKonselingRekamanBlobUrl,
   fetchPegawaiKonselings,
   submitKonseling,
 } from "../services/apiService";
@@ -44,7 +46,11 @@ const formatDateShort = (dateStr) => {
   });
 };
 
-const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
+const KonselingPegawaiSection = ({
+  pegawaiId,
+  canSubmit = true,
+  openModalTrigger = 0,
+}) => {
   const [konselings, setKonselings] = useState([]);
   const [hasActive, setHasActive] = useState(false);
   const [availableInfo, setAvailableInfo] = useState(null);
@@ -58,6 +64,10 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
   const [keperluan, setKeperluan] = useState("");
   const [questions, setQuestions] = useState([""]);
   const [submitting, setSubmitting] = useState(false);
+
+  // Video preview state
+  const [videoUrls, setVideoUrls] = useState({});
+  const [loadingVideoId, setLoadingVideoId] = useState(null);
 
   const loadData = useCallback(async () => {
     if (!pegawaiId) return;
@@ -98,7 +108,16 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
     return found?.slots || [];
   }, [availableDates, selectedDate]);
 
-  const openModal = () => {
+  const openModal = useCallback(() => {
+    if (hasActive) {
+      Swal.fire({
+        icon: "info",
+        title: "Konseling Sedang Berjalan",
+        text: "Anda hanya dapat mengajukan 1 konseling aktif sampai konseling selesai atau ditolak.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
     const firstK = konselorList[0] || null;
     setSelectedKonselorId(firstK?.id || "");
     const firstDate = firstK?.available_dates?.[0]?.tanggal || "";
@@ -107,7 +126,13 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
     setKeperluan("");
     setQuestions([""]);
     setIsModalOpen(true);
-  };
+  }, [hasActive, konselorList]);
+
+  useEffect(() => {
+    if (openModalTrigger > 0 && canSubmit) {
+      openModal();
+    }
+  }, [openModalTrigger, canSubmit, openModal]);
 
   const handleSelectKonselor = (kId) => {
     setSelectedKonselorId(kId);
@@ -222,6 +247,24 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
     }
   };
 
+  const handleLoadVideo = async (id) => {
+    if (videoUrls[id]) return;
+    try {
+      setLoadingVideoId(id);
+      const url = await fetchKonselingRekamanBlobUrl(id);
+      setVideoUrls((prev) => ({ ...prev, [id]: url }));
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Memuat Video",
+        text: err.message || "Tidak dapat memutar rekaman video.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setLoadingVideoId(null);
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden mb-6">
       {/* Header */}
@@ -231,7 +274,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
             <i className="fas fa-comments text-[#3085d6] dark:text-blue-300" />
             <span>Konsultasi Manajemen Talenta</span>
           </h2>
-          <p className="text-xs md:text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             {availableInfo?.unit_kerja
               ? `Unit layanan: ${availableInfo.unit_kerja}`
               : "Ajukan sesi konsultasi dengan konselor unit kerja Anda"}
@@ -239,20 +282,20 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
         </div>
 
         {canSubmit && (
-          <button
-            type="button"
+          <IconButton
             onClick={openModal}
+            variant="primary"
+            size="lg"
             disabled={hasActive || loading}
             title={
               hasActive
                 ? "Anda masih memiliki pengajuan konseling yang aktif"
                 : "Ajukan sesi konsultasi baru"
             }
-            className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex-shrink-0"
           >
-            <i className="fas fa-calendar-plus text-xs" />
-            <span>{hasActive ? "Konseling Sedang Berjalan" : "Ajukan Konsultasi"}</span>
-          </button>
+            <i className="fas fa-calendar-plus mr-2" />
+            {hasActive ? "Konseling Sedang Berjalan" : "Ajukan Konsultasi"}
+          </IconButton>
         )}
       </div>
 
@@ -264,13 +307,13 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
           </div>
         ) : konselings.length === 0 ? (
           <div className="text-center py-8">
-            <div className="w-11 h-11 rounded-full bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mx-auto mb-3">
-              <i className="fas fa-user-tie" />
+            <div className="w-12 h-12 rounded-full bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mx-auto mb-3">
+              <i className="fas fa-user-tie text-lg" />
             </div>
-            <p className="text-sm font-semibold text-gray-800 dark:text-white">
+            <p className="text-base font-semibold text-gray-800 dark:text-white">
               Belum Ada Riwayat Konsultasi
             </p>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1 max-w-md mx-auto">
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-1 max-w-md mx-auto">
               Anda dapat mengajukan konsultasi manajemen talenta sesuai jadwal konselor yang mengampu unit kerja Anda.
             </p>
           </div>
@@ -289,22 +332,22 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <span
-                          className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                          className={`px-3 py-1 rounded-full text-sm font-semibold ${
                             STATUS_STYLE[item.status] || STATUS_STYLE.Diajukan
                           }`}
                         >
                           {item.status}
                         </span>
-                        <span className="text-xs text-gray-500 dark:text-gray-400">
-                          <i className="fas fa-calendar mr-1" />
+                        <span className="text-sm text-gray-600 dark:text-gray-300">
+                          <i className="fas fa-calendar mr-1.5" />
                           {formatDateLong(item.tanggal)} • {item.jam_mulai}–{item.jam_selesai} WIB
                         </span>
                       </div>
 
-                      <div className="mt-2 text-sm font-semibold text-gray-900 dark:text-white">
+                      <div className="mt-2 text-base font-semibold text-gray-900 dark:text-white">
                         Konselor: {kPegawai.name || "-"}
                         {kPegawai.nip ? (
-                          <span className="text-xs font-normal text-gray-500 dark:text-gray-400 ml-1.5">
+                          <span className="text-sm font-normal text-gray-500 dark:text-gray-400 ml-1.5">
                             ({kPegawai.nip})
                           </span>
                         ) : null}
@@ -315,16 +358,16 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                       <button
                         type="button"
                         onClick={() => handleDelete(item.id)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer self-start"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer self-start"
                       >
-                        <i className="fas fa-trash text-[11px]" />
+                        <i className="fas fa-trash" />
                         <span>Hapus Pengajuan</span>
                       </button>
                     )}
                   </div>
 
-                  <div className="text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 rounded-lg p-3 border border-gray-200/80 dark:border-gray-700">
-                    <div className="text-[11px] font-semibold uppercase text-gray-400 mb-1">
+                  <div className="text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 rounded-lg p-3.5 border border-gray-200/80 dark:border-gray-700">
+                    <div className="text-sm font-semibold text-gray-500 dark:text-gray-400 mb-1">
                       Keperluan Konsultasi
                     </div>
                     <p className="whitespace-pre-line">{item.keperluan}</p>
@@ -332,26 +375,26 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
 
                   {qList.length > 0 && (
                     <div className="space-y-2">
-                      <div className="text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                      <div className="text-sm font-semibold text-gray-600 dark:text-gray-300">
                         Pertanyaan & Jawaban Konselor
                       </div>
                       {qList.map((q, idx) => (
                         <div
                           key={q.id || idx}
-                          className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3 space-y-1.5"
+                          className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 space-y-1.5"
                         >
-                          <div className="text-xs font-semibold text-gray-900 dark:text-white">
+                          <div className="text-sm font-semibold text-gray-900 dark:text-white">
                             {idx + 1}. {q.pertanyaan}
                           </div>
                           {q.jawaban ? (
-                            <div className="text-xs text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-[#3085d6]">
+                            <div className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-[#3085d6]">
                               <span className="font-semibold text-[#3085d6] dark:text-blue-300">
                                 Jawaban Konselor:{" "}
                               </span>
                               {q.jawaban}
                             </div>
                           ) : (
-                            <div className="text-[11px] italic text-gray-400">
+                            <div className="text-sm italic text-gray-400">
                               Belum ada jawaban tertulis dari konselor.
                             </div>
                           )}
@@ -361,9 +404,64 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                   )}
 
                   {item.catatan_konselor && (
-                    <div className="rounded-lg bg-blue-50 dark:bg-blue-900/40 border border-blue-200 dark:border-blue-800 p-3 text-xs text-[#3085d6] dark:text-blue-200">
+                    <div className="rounded-lg bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 p-3.5 text-sm text-[#3085d6] dark:text-blue-200">
                       <span className="font-semibold">Catatan Konselor: </span>
                       {item.catatan_konselor}
+                    </div>
+                  )}
+
+                  {/* Rekaman Hasil Konsultasi */}
+                  {item.rekaman_type && (
+                    <div className="rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3.5 space-y-2.5">
+                      <div className="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2">
+                        <i className="fas fa-video text-[#3085d6] dark:text-blue-300" />
+                        <span>Rekaman Hasil Konsultasi</span>
+                      </div>
+
+                      {item.rekaman_type === "link" && item.rekaman_url && (
+                        <a
+                          href={item.rekaman_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors"
+                        >
+                          <i className="fas fa-external-link-alt" />
+                          <span>Buka Tautan Rekaman</span>
+                        </a>
+                      )}
+
+                      {item.rekaman_type === "file" && (
+                        <div className="space-y-2.5">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <span className="text-sm text-gray-600 dark:text-gray-300">
+                              {item.rekaman_filename || "rekaman-konsultasi.mp4"}
+                            </span>
+                            {!videoUrls[item.id] && (
+                              <button
+                                type="button"
+                                onClick={() => handleLoadVideo(item.id)}
+                                disabled={loadingVideoId === item.id}
+                                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                {loadingVideoId === item.id ? (
+                                  <i className="fas fa-spinner fa-spin" />
+                                ) : (
+                                  <i className="fas fa-play" />
+                                )}
+                                <span>Putar Video Rekaman</span>
+                              </button>
+                            )}
+                          </div>
+
+                          {videoUrls[item.id] && (
+                            <video
+                              controls
+                              src={videoUrls[item.id]}
+                              className="w-full max-w-xl rounded-lg border border-gray-200 dark:border-gray-700 bg-black"
+                            />
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
@@ -388,7 +486,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                 <h3 className="text-lg font-bold text-gray-900 dark:text-white">
                   Ajukan Konsultasi Talenta
                 </h3>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                   {availableInfo?.unit_kerja || "Pilih jadwal sesuai ketersediaan konselor unit Anda"}
                 </p>
               </div>
@@ -410,7 +508,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                 <>
                   {/* 1. Pilih Konselor */}
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
                       1. Konselor Unit Anda
                     </label>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -430,7 +528,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                             <div className="text-sm font-semibold text-gray-900 dark:text-white">
                               {k.pegawai?.name}
                             </div>
-                            <div className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                            <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                               {k.pegawai?.jabatan_name || k.pegawai?.nip}
                             </div>
                           </button>
@@ -441,12 +539,12 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
 
                   {/* 2. Pilih Tanggal & Jam */}
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
                       2. Pilih Tanggal & Waktu Tersedia
                     </label>
 
                     {availableDates.length === 0 ? (
-                      <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-xs text-gray-500 dark:text-gray-400">
+                      <div className="p-4 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-500 dark:text-gray-400">
                         Konselor belum memiliki jadwal tersedia dalam 14 hari ke depan.
                       </div>
                     ) : (
@@ -459,7 +557,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                                 key={d.tanggal}
                                 type="button"
                                 onClick={() => handleSelectDate(d.tanggal)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                                className={`px-3.5 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
                                   active
                                     ? "border-[#3085d6] bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
                                     : "border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/40"
@@ -482,7 +580,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                                   key={`${slot.jam_mulai}-${slot.jam_selesai}`}
                                   type="button"
                                   onClick={() => setSelectedSlot(slot)}
-                                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
+                                  className={`px-3.5 py-2 rounded-lg text-sm font-semibold border transition-colors cursor-pointer ${
                                     active
                                       ? "border-teal-600 bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300"
                                       : "border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/40"
@@ -500,7 +598,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
 
                   {/* 3. Keperluan */}
                   <div>
-                    <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300 mb-2">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
                       3. Keperluan Konsultasi <span className="text-red-500">*</span>
                     </label>
                     <textarea
@@ -516,13 +614,13 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                   {/* 4. Pertanyaan */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-gray-600 dark:text-gray-300">
+                      <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
                         4. Pertanyaan untuk Konselor (Opsional)
                       </label>
                       <button
                         type="button"
                         onClick={handleAddQuestion}
-                        className="text-xs font-semibold text-[#3085d6] dark:text-blue-300 hover:underline cursor-pointer"
+                        className="text-sm font-semibold text-[#3085d6] dark:text-blue-300 hover:underline cursor-pointer"
                       >
                         + Tambah Pertanyaan
                       </button>
@@ -543,7 +641,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                               onClick={() => handleRemoveQuestion(idx)}
                               className="p-2 text-gray-400 hover:text-red-500 cursor-pointer"
                             >
-                              <i className="fas fa-times text-xs" />
+                              <i className="fas fa-times text-sm" />
                             </button>
                           )}
                         </div>
@@ -569,7 +667,7 @@ const KonselingPegawaiSection = ({ pegawaiId, canSubmit = true }) => {
                   disabled={submitting}
                   className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
                 >
-                  {submitting && <i className="fas fa-spinner fa-spin text-xs" />}
+                  {submitting && <i className="fas fa-spinner fa-spin text-sm" />}
                   <span>Kirim Pengajuan</span>
                 </button>
               )}

@@ -136,7 +136,7 @@ const SSOLogin = () => {
       <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 p-4">
         <div className="w-full max-w-xl bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-200 dark:border-gray-700">
-            <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 mb-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 mb-2">
               <i className="fas fa-check-circle" />
               <span>Verifikasi SSO Berhasil</span>
             </div>
@@ -161,13 +161,13 @@ const SSOLogin = () => {
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">
                   Sebagai Pegawai
                 </h3>
-                <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                   Akses profil talenta pribadi, riwayat penilaian, dan pengajuan konsultasi.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-teal-700 dark:text-teal-300">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 dark:text-teal-300">
                 <span>Buka Detail Pegawai</span>
-                <i className="fas fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" />
+                <i className="fas fa-arrow-right text-sm group-hover:translate-x-0.5 transition-transform" />
               </span>
             </button>
 
@@ -183,13 +183,13 @@ const SSOLogin = () => {
                 <h3 className="text-base font-bold text-gray-900 dark:text-white">
                   Sebagai Konselor
                 </h3>
-                <p className="mt-1 text-xs text-gray-600 dark:text-gray-400 leading-relaxed">
+                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
                   Kelola persetujuan konseling, jawab pertanyaan pegawai, dan atur jadwal Anda.
                 </p>
               </div>
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#3085d6] dark:text-blue-300">
+              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3085d6] dark:text-blue-300">
                 <span>Buka Portal Konselor</span>
-                <i className="fas fa-arrow-right text-[10px] group-hover:translate-x-0.5 transition-transform" />
+                <i className="fas fa-arrow-right text-sm group-hover:translate-x-0.5 transition-transform" />
               </span>
             </button>
           </div>

@@ -7,11 +7,14 @@ import logo from "../assets/logo.png";
 import {
   addPortalUnavailableDate,
   answerPortalKonselingQuestions,
+  deletePortalKonselingRekaman,
   deletePortalUnavailableDate,
+  fetchKonselingRekamanBlobUrl,
   fetchPortalJadwals,
   fetchPortalKonselings,
   syncPortalJadwals,
   updatePortalKonselingStatus,
+  uploadPortalKonselingRekaman,
 } from "../services/apiService";
 
 const DAYS = [
@@ -51,7 +54,7 @@ const formatTanggalIndo = (dateStr) => {
 
 const Avatar = ({ src, name, size = "md" }) => {
   const cls =
-    size === "sm" ? "w-8 h-8 text-xs" : size === "lg" ? "w-11 h-11 text-sm" : "w-9 h-9 text-xs";
+    size === "sm" ? "w-9 h-9 text-sm" : size === "lg" ? "w-11 h-11 text-sm" : "w-10 h-10 text-sm";
   if (src) {
     const imgSrc =
       src.startsWith("data:") || src.startsWith("http")
@@ -107,6 +110,14 @@ const KonselorPortal = () => {
   const [catatanDraft, setCatatanDraft] = useState("");
   const [savingAnswers, setSavingAnswers] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+
+  // Rekaman attachment state
+  const [rekamanMode, setRekamanMode] = useState("link"); // 'link' | 'file'
+  const [rekamanUrlInput, setRekamanUrlInput] = useState("");
+  const [rekamanFileInput, setRekamanFileInput] = useState(null);
+  const [savingRekaman, setSavingRekaman] = useState(false);
+  const [videoPreviewUrl, setVideoPreviewUrl] = useState(null);
+  const [loadingVideo, setLoadingVideo] = useState(false);
 
   // Menu 2: Jadwals & Unavailable Dates
   const [weeklySlots, setWeeklySlots] = useState([]);
@@ -180,6 +191,9 @@ const KonselorPortal = () => {
     if (!selectedKonseling) {
       setAnswerDrafts({});
       setCatatanDraft("");
+      setRekamanUrlInput("");
+      setRekamanFileInput(null);
+      setVideoPreviewUrl(null);
       return;
     }
     const drafts = {};
@@ -188,6 +202,10 @@ const KonselorPortal = () => {
     });
     setAnswerDrafts(drafts);
     setCatatanDraft(selectedKonseling.catatan_konselor || "");
+    setRekamanMode(selectedKonseling.rekaman_type === "file" ? "file" : "link");
+    setRekamanUrlInput(selectedKonseling.rekaman_url || "");
+    setRekamanFileInput(null);
+    setVideoPreviewUrl(null);
   }, [selectedKonseling]);
 
   const handleStatusChange = async (targetStatus) => {
@@ -281,6 +299,107 @@ const KonselorPortal = () => {
       });
     } finally {
       setSavingAnswers(false);
+    }
+  };
+
+  const handleSaveRekaman = async () => {
+    if (!selectedKonseling) return;
+    if (rekamanMode === "link" && !rekamanUrlInput.trim()) {
+      Swal.fire({
+        icon: "warning",
+        title: "Tautan Kosong",
+        text: "Masukkan URL tautan rekaman konsultasi terlebih dahulu.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+    if (rekamanMode === "file" && !rekamanFileInput) {
+      Swal.fire({
+        icon: "warning",
+        title: "File Video Belum Dipilih",
+        text: "Pilih file video (.mp4, .webm, .mov, .mkv, .avi) terlebih dahulu.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+
+    try {
+      setSavingRekaman(true);
+      await uploadPortalKonselingRekaman(user.nip, selectedKonseling.id, {
+        rekaman_type: rekamanMode,
+        rekaman_url: rekamanUrlInput.trim(),
+        rekaman_file: rekamanFileInput,
+      });
+      setRekamanFileInput(null);
+      setVideoPreviewUrl(null);
+      await loadKonselings();
+      Swal.fire({
+        icon: "success",
+        title: "Rekaman Tersimpan",
+        text: "Rekaman hasil konsultasi berhasil dilampirkan.",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengunggah Rekaman",
+        text: err.message || "Terjadi kesalahan saat melampirkan rekaman.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingRekaman(false);
+    }
+  };
+
+  const handleDeleteRekaman = async () => {
+    if (!selectedKonseling) return;
+    const confirm = await Swal.fire({
+      icon: "warning",
+      title: "Hapus Lampiran Rekaman?",
+      text: "Lampiran rekaman konsultasi ini akan dihapus.",
+      showCancelButton: true,
+      confirmButtonText: "Ya, Hapus",
+      cancelButtonText: "Batal",
+      confirmButtonColor: PRIMARY_COLORS.red,
+      reverseButtons: true,
+    });
+    if (!confirm.isConfirmed) return;
+
+    try {
+      setSavingRekaman(true);
+      await deletePortalKonselingRekaman(user.nip, selectedKonseling.id);
+      setRekamanUrlInput("");
+      setRekamanFileInput(null);
+      setVideoPreviewUrl(null);
+      await loadKonselings();
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal",
+        text: err.message || "Gagal menghapus lampiran rekaman.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingRekaman(false);
+    }
+  };
+
+  const handleLoadVideoPreview = async () => {
+    if (!selectedKonseling) return;
+    try {
+      setLoadingVideo(true);
+      const url = await fetchKonselingRekamanBlobUrl(selectedKonseling.id);
+      setVideoPreviewUrl(url);
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Memuat Video",
+        text: err.message || "Tidak dapat memutar file video.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setLoadingVideo(false);
     }
   };
 
@@ -394,17 +513,17 @@ const KonselorPortal = () => {
       <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 sticky top-0 z-30">
         <div className="max-w-[1440px] mx-auto px-4 md:px-6 lg:px-8 py-3.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-center gap-3">
-            <img src={logo} alt="SIMANTAP" className="w-9 h-9 object-contain" />
+            <img src={logo} alt="SIMANTAP" className="w-10 h-10 object-contain" />
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-base md:text-lg font-bold text-gray-900 dark:text-white">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-lg md:text-xl font-bold text-gray-900 dark:text-white">
                   Portal Konselor Talenta
                 </h1>
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
+                <span className="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
                   Mode Konselor
                 </span>
               </div>
-              <p className="text-xs text-gray-500 dark:text-gray-400">
+              <p className="text-sm text-gray-500 dark:text-gray-400">
                 {user?.nama || user?.name} • NIP {user?.nip}
               </p>
             </div>
@@ -417,7 +536,7 @@ const KonselorPortal = () => {
                 selectActiveRole("pegawai");
                 navigate(`/detail-pegawai/${user?.nip}`);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
             >
               <i className="fas fa-user" />
               <span>Beralih ke Mode Pegawai</span>
@@ -425,7 +544,7 @@ const KonselorPortal = () => {
             <button
               type="button"
               onClick={logout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
             >
               <i className="fas fa-right-from-bracket" />
               <span>Keluar</span>
@@ -438,19 +557,19 @@ const KonselorPortal = () => {
         {/* Unit Kerja Binaan Strip */}
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+            <p className="text-sm font-semibold text-gray-600 dark:text-gray-300">
               Unit Kerja yang Anda Ampu ({unitKerjas.length})
             </p>
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2 flex flex-wrap gap-2">
               {unitKerjas.map((u) => (
                 <span
                   key={u.id}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-sm font-medium bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
                 >
                   <i
                     className={`fas ${
                       u.kategori === "eselon_2" ? "fa-building" : "fa-map-marker-alt"
-                    } text-[10px]`}
+                    } text-sm`}
                   />
                   <span>{u.unit_kerja}</span>
                 </span>
@@ -469,10 +588,10 @@ const KonselorPortal = () => {
                   : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
               }`}
             >
-              <i className="fas fa-comments text-xs" />
+              <i className="fas fa-comments text-sm" />
               <span>Pengajuan & Proses Konseling</span>
               {counts.Diajukan > 0 && (
-                <span className="px-1.5 py-0.5 text-xs rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold">
+                <span className="px-2 py-0.5 text-sm rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold">
                   {counts.Diajukan}
                 </span>
               )}
@@ -486,7 +605,7 @@ const KonselorPortal = () => {
                   : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
               }`}
             >
-              <i className="fas fa-calendar-alt text-xs" />
+              <i className="fas fa-calendar-alt text-sm" />
               <span>Jadwal Konseling</span>
             </button>
           </div>
@@ -510,7 +629,7 @@ const KonselorPortal = () => {
                     key={f.key || "all"}
                     type="button"
                     onClick={() => setStatusFilter(f.key)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
+                    className={`px-3 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
                       statusFilter === f.key
                         ? "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
                         : "text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700"
@@ -522,13 +641,13 @@ const KonselorPortal = () => {
               </div>
 
               <div className="relative">
-                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-xs" />
+                <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
                 <input
                   type="text"
                   value={searchQ}
                   onChange={(e) => setSearchQ(e.target.value)}
                   placeholder="Cari nama pegawai, NIP, atau keperluan..."
-                  className="w-full lg:w-72 pl-8 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  className="w-full lg:w-72 pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                 />
               </div>
             </div>
@@ -549,15 +668,15 @@ const KonselorPortal = () => {
                 ) : konselings.length === 0 ? (
                   <div className="p-10 text-center">
                     <i className="fas fa-inbox text-2xl text-gray-300 dark:text-gray-600 mb-2" />
-                    <p className="text-sm font-medium text-gray-700 dark:text-gray-300">
+                    <p className="text-base font-medium text-gray-700 dark:text-gray-300">
                       Belum ada pengajuan konseling
                     </p>
-                    <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
                       Pengajuan dari pegawai di unit binaan Anda akan muncul di sini.
                     </p>
                   </div>
                 ) : (
-                  <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-[680px] overflow-y-auto">
+                  <div className="divide-y divide-gray-100 dark:divide-gray-700 max-h-[720px] overflow-y-auto">
                     {konselings.map((item) => {
                       const p = item.pegawai || {};
                       const isSelected = item.id === selectedId;
@@ -580,13 +699,13 @@ const KonselorPortal = () => {
                                 <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">
                                   {p.name || "-"}
                                 </div>
-                                <div className="text-[11px] text-gray-500 dark:text-gray-400 font-mono">
+                                <div className="text-sm text-gray-500 dark:text-gray-400 font-mono">
                                   {p.nip}
                                 </div>
                               </div>
                             </div>
                             <span
-                              className={`px-2 py-0.5 rounded-full text-[11px] font-semibold flex-shrink-0 ${
+                              className={`px-2.5 py-0.5 rounded-full text-sm font-semibold flex-shrink-0 ${
                                 STATUS_BADGE[item.status] || STATUS_BADGE.Diajukan
                               }`}
                             >
@@ -594,22 +713,22 @@ const KonselorPortal = () => {
                             </span>
                           </div>
 
-                          <p className="mt-2 text-xs text-gray-700 dark:text-gray-300 line-clamp-2">
+                          <p className="mt-2 text-sm text-gray-700 dark:text-gray-300 line-clamp-2">
                             {item.keperluan}
                           </p>
 
-                          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-[11px] text-gray-500 dark:text-gray-400">
+                          <div className="mt-2.5 flex flex-wrap items-center gap-3 text-sm text-gray-500 dark:text-gray-400">
                             <span>
-                              <i className="fas fa-calendar mr-1" />
+                              <i className="fas fa-calendar mr-1.5" />
                               {formatTanggalIndo(item.tanggal)}
                             </span>
                             <span>
-                              <i className="fas fa-clock mr-1" />
+                              <i className="fas fa-clock mr-1.5" />
                               {item.jam_mulai} - {item.jam_selesai}
                             </span>
                             {qCount > 0 && (
                               <span className="text-[#3085d6] dark:text-blue-300 font-medium">
-                                <i className="fas fa-question-circle mr-1" />
+                                <i className="fas fa-question-circle mr-1.5" />
                                 {qCount} pertanyaan
                               </span>
                             )}
@@ -644,17 +763,17 @@ const KonselorPortal = () => {
                           <h3 className="text-base font-bold text-gray-900 dark:text-white">
                             {selectedKonseling.pegawai?.name}
                           </h3>
-                          <p className="text-xs text-gray-500 dark:text-gray-400 font-mono">
+                          <p className="text-sm text-gray-500 dark:text-gray-400 font-mono">
                             NIP {selectedKonseling.pegawai?.nip}
                           </p>
-                          <p className="text-xs text-gray-600 dark:text-gray-300 mt-1">
+                          <p className="text-sm text-gray-600 dark:text-gray-300 mt-1">
                             {selectedKonseling.pegawai?.jabatan_name} • {selectedKonseling.unit_kerja}
                           </p>
                         </div>
                       </div>
 
                       <span
-                        className={`px-3 py-1 rounded-full text-xs font-semibold self-start ${
+                        className={`px-3 py-1 rounded-full text-sm font-semibold self-start ${
                           STATUS_BADGE[selectedKonseling.status] || STATUS_BADGE.Diajukan
                         }`}
                       >
@@ -665,7 +784,7 @@ const KonselorPortal = () => {
                     {/* Schedule & Keperluan */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
-                        <div className="text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                        <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">
                           Tanggal Konseling
                         </div>
                         <div className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
@@ -673,7 +792,7 @@ const KonselorPortal = () => {
                         </div>
                       </div>
                       <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
-                        <div className="text-[11px] font-semibold uppercase text-gray-500 dark:text-gray-400">
+                        <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">
                           Waktu Sesi
                         </div>
                         <div className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
@@ -683,7 +802,7 @@ const KonselorPortal = () => {
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                      <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
                         Keperluan Konsultasi
                       </h4>
                       <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-line">
@@ -694,13 +813,13 @@ const KonselorPortal = () => {
                     {/* Questions & Answers */}
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <h4 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
+                        <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-300">
                           Pertanyaan Pegawai ({(selectedKonseling.pertanyaan || []).length})
                         </h4>
                       </div>
 
                       {(selectedKonseling.pertanyaan || []).length === 0 ? (
-                        <p className="text-xs text-gray-500 dark:text-gray-400 italic">
+                        <p className="text-sm text-gray-500 dark:text-gray-400 italic">
                           Pegawai tidak mencantumkan pertanyaan tertulis.
                         </p>
                       ) : (
@@ -733,7 +852,7 @@ const KonselorPortal = () => {
 
                     {/* Counselor Notes */}
                     <div>
-                      <label className="block text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-1.5">
+                      <label className="block text-sm font-semibold text-gray-600 dark:text-gray-300 mb-1.5">
                         Catatan / Ringkasan Konselor
                       </label>
                       <textarea
@@ -745,6 +864,136 @@ const KonselorPortal = () => {
                       />
                     </div>
 
+                    {/* Lampiran Rekaman Konsultasi */}
+                    <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/40 space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-sm font-semibold text-gray-800 dark:text-white flex items-center gap-2">
+                          <i className="fas fa-video text-[#3085d6] dark:text-blue-300" />
+                          <span>Rekaman Hasil Konsultasi (Link / Video)</span>
+                        </h4>
+
+                        {selectedKonseling.rekaman_type && (
+                          <button
+                            type="button"
+                            onClick={handleDeleteRekaman}
+                            disabled={savingRekaman}
+                            className="text-sm font-semibold text-red-600 dark:text-red-400 hover:underline cursor-pointer"
+                          >
+                            Hapus Lampiran
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedKonseling.rekaman_type === "link" && selectedKonseling.rekaman_url && (
+                        <div className="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-2">
+                          <a
+                            href={selectedKonseling.rekaman_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-sm font-medium text-[#3085d6] dark:text-blue-300 hover:underline break-all"
+                          >
+                            <i className="fas fa-external-link-alt mr-1.5" />
+                            {selectedKonseling.rekaman_url}
+                          </a>
+                        </div>
+                      )}
+
+                      {selectedKonseling.rekaman_type === "file" && (
+                        <div className="p-3 rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-sm font-medium text-gray-700 dark:text-gray-200">
+                              <i className="fas fa-file-video mr-1.5 text-[#3085d6] dark:text-blue-300" />
+                              {selectedKonseling.rekaman_filename || "rekaman.mp4"}
+                            </span>
+                            {!videoPreviewUrl && (
+                              <button
+                                type="button"
+                                onClick={handleLoadVideoPreview}
+                                disabled={loadingVideo}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer"
+                              >
+                                {loadingVideo ? (
+                                  <i className="fas fa-spinner fa-spin" />
+                                ) : (
+                                  <i className="fas fa-play" />
+                                )}
+                                <span>Putar Video</span>
+                              </button>
+                            )}
+                          </div>
+                          {videoPreviewUrl && (
+                            <video
+                              controls
+                              src={videoPreviewUrl}
+                              className="w-full max-w-lg rounded-lg border border-gray-200 dark:border-gray-700 bg-black"
+                            />
+                          )}
+                        </div>
+                      )}
+
+                      <div className="inline-flex p-1 rounded-lg bg-gray-200/70 dark:bg-gray-800">
+                        <button
+                          type="button"
+                          onClick={() => setRekamanMode("link")}
+                          className={`px-3 py-1.5 rounded-md text-sm font-semibold cursor-pointer ${
+                            rekamanMode === "link"
+                              ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs"
+                              : "text-gray-600 dark:text-gray-400"
+                          }`}
+                        >
+                          Tautan Video (Link)
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setRekamanMode("file")}
+                          className={`px-3 py-1.5 rounded-md text-sm font-semibold cursor-pointer ${
+                            rekamanMode === "file"
+                              ? "bg-white dark:bg-gray-700 text-gray-900 dark:text-white shadow-xs"
+                              : "text-gray-600 dark:text-gray-400"
+                          }`}
+                        >
+                          Upload Video
+                        </button>
+                      </div>
+
+                      {rekamanMode === "link" ? (
+                        <div className="flex flex-col sm:flex-row gap-2">
+                          <input
+                            type="url"
+                            value={rekamanUrlInput}
+                            onChange={(e) => setRekamanUrlInput(e.target.value)}
+                            placeholder="https://drive.google.com/... atau tautan rekaman Zoom"
+                            className="flex-1 px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleSaveRekaman}
+                            disabled={savingRekaman}
+                            className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer disabled:opacity-50"
+                          >
+                            {savingRekaman ? "Menyimpan..." : "Simpan Tautan"}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-2">
+                          <input
+                            type="file"
+                            accept="video/mp4,video/webm,video/quicktime,video/x-matroska,video/x-msvideo,.mp4,.webm,.mov,.mkv,.avi"
+                            onChange={(e) => setRekamanFileInput(e.target.files?.[0] || null)}
+                            className="flex-1 text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-[#3085d6] dark:file:bg-blue-900 dark:file:text-blue-200 hover:file:bg-blue-100"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleSaveRekaman}
+                            disabled={savingRekaman}
+                            className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer disabled:opacity-50"
+                          >
+                            {savingRekaman ? "Mengunggah..." : "Unggah Video"}
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
                     {/* Action Bar */}
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
                       <button
@@ -753,7 +1002,7 @@ const KonselorPortal = () => {
                         disabled={savingAnswers || updatingStatus}
                         className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
                       >
-                        {savingAnswers && <i className="fas fa-spinner fa-spin text-xs" />}
+                        {savingAnswers && <i className="fas fa-spinner fa-spin text-sm" />}
                         <span>Simpan Jawaban & Catatan</span>
                       </button>
 
@@ -816,7 +1065,7 @@ const KonselorPortal = () => {
                   <h2 className="text-base font-bold text-gray-900 dark:text-white">
                     Jadwal Ketersediaan Mingguan
                   </h2>
-                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                     Atur hari dan rentang jam Anda tersedia untuk sesi konsultasi (otomatis dibagi per 1 jam).
                   </p>
                 </div>
@@ -826,7 +1075,7 @@ const KonselorPortal = () => {
                   disabled={savingJadwals || loadingJadwals}
                   className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs cursor-pointer disabled:opacity-50 flex-shrink-0"
                 >
-                  {savingJadwals && <i className="fas fa-spinner fa-spin text-xs" />}
+                  {savingJadwals && <i className="fas fa-spinner fa-spin text-sm" />}
                   <span>Simpan Jadwal</span>
                 </button>
               </div>
@@ -858,7 +1107,7 @@ const KonselorPortal = () => {
                               {day.name}
                             </span>
                             {daySlots.length === 0 && (
-                              <span className="text-xs text-gray-400">
+                              <span className="text-sm text-gray-400">
                                 Tidak ada jadwal
                               </span>
                             )}
@@ -866,9 +1115,9 @@ const KonselorPortal = () => {
                           <button
                             type="button"
                             onClick={() => addDaySlot(day.id)}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
                           >
-                            <i className="fas fa-plus text-[10px]" />
+                            <i className="fas fa-plus text-sm" />
                             <span>Tambah Jam</span>
                           </button>
                         </div>
@@ -888,7 +1137,7 @@ const KonselorPortal = () => {
                                   }
                                   className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                                 />
-                                <span className="text-xs text-gray-500">s/d</span>
+                                <span className="text-sm text-gray-500">s/d</span>
                                 <input
                                   type="time"
                                   value={slot.jam_selesai}
@@ -897,7 +1146,7 @@ const KonselorPortal = () => {
                                   }
                                   className="px-2.5 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                                 />
-                                <label className="inline-flex items-center gap-1.5 text-xs text-gray-600 dark:text-gray-300 ml-2 cursor-pointer">
+                                <label className="inline-flex items-center gap-1.5 text-sm text-gray-600 dark:text-gray-300 ml-2 cursor-pointer">
                                   <input
                                     type="checkbox"
                                     checked={slot.is_active !== false}
@@ -918,7 +1167,7 @@ const KonselorPortal = () => {
                                   className="ml-auto p-1.5 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 cursor-pointer"
                                   title="Hapus sesi"
                                 >
-                                  <i className="fas fa-trash text-xs" />
+                                  <i className="fas fa-trash text-sm" />
                                 </button>
                               </div>
                             ))}
@@ -937,13 +1186,13 @@ const KonselorPortal = () => {
                 <h2 className="text-base font-bold text-gray-900 dark:text-white">
                   Tanggal / Waktu Tidak Tersedia
                 </h2>
-                <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5 mb-4">
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5 mb-4">
                   Tandai tanggal atau jam tertentu saat Anda berhalangan (cuti, dinas luar, rapat).
                 </p>
 
                 <form onSubmit={handleAddUnavailable} className="space-y-3.5">
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                       Tanggal
                     </label>
                     <input
@@ -969,7 +1218,7 @@ const KonselorPortal = () => {
                   {!unavailAllDay && (
                     <div className="grid grid-cols-2 gap-3">
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                           Dari Jam
                         </label>
                         <input
@@ -981,7 +1230,7 @@ const KonselorPortal = () => {
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                           Sampai Jam
                         </label>
                         <input
@@ -996,7 +1245,7 @@ const KonselorPortal = () => {
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1">
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1">
                       Keterangan (Opsional)
                     </label>
                     <input
@@ -1014,18 +1263,18 @@ const KonselorPortal = () => {
                     disabled={savingUnavail}
                     className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
                   >
-                    {savingUnavail && <i className="fas fa-spinner fa-spin text-xs" />}
+                    {savingUnavail && <i className="fas fa-spinner fa-spin text-sm" />}
                     <span>Tambah Pengecualian</span>
                   </button>
                 </form>
 
                 {/* List of upcoming unavailable dates */}
                 <div className="mt-5 pt-4 border-t border-gray-200 dark:border-gray-700">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400 mb-2.5">
+                  <h3 className="text-sm font-semibold text-gray-600 dark:text-gray-300 mb-2.5">
                     Daftar Pengecualian Mendatang ({unavailableDates.length})
                   </h3>
                   {unavailableDates.length === 0 ? (
-                    <p className="text-xs text-gray-500 dark:text-gray-400">
+                    <p className="text-sm text-gray-500 dark:text-gray-400">
                       Belum ada tanggal pengecualian yang ditambahkan.
                     </p>
                   ) : (
@@ -1036,10 +1285,10 @@ const KonselorPortal = () => {
                           className="p-3 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/40 flex items-start justify-between gap-2"
                         >
                           <div>
-                            <div className="text-xs font-semibold text-gray-900 dark:text-white">
+                            <div className="text-sm font-semibold text-gray-900 dark:text-white">
                               {formatTanggalIndo(u.tanggal)}
                             </div>
-                            <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                            <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                               {u.is_all_day
                                 ? "Seharian penuh"
                                 : `${u.jam_mulai} – ${u.jam_selesai} WIB`}
@@ -1052,7 +1301,7 @@ const KonselorPortal = () => {
                             className="p-1.5 rounded text-gray-400 hover:text-red-600 cursor-pointer"
                             title="Hapus"
                           >
-                            <i className="fas fa-times text-xs" />
+                            <i className="fas fa-times text-sm" />
                           </button>
                         </div>
                       ))}

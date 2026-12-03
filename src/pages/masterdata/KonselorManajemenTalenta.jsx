@@ -701,7 +701,7 @@ const KonselorManajemenTalenta = () => {
                                     u.kategori === "eselon_2"
                                       ? "fa-building"
                                       : "fa-map-marker-alt"
-                                  } text-[10px] opacity-75`}
+                                  } text-sm opacity-75`}
                                 />
                                 <span>{u.unit_kerja}</span>
                               </span>
@@ -816,7 +816,7 @@ const KonselorManajemenTalenta = () => {
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
                           <span
-                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold ${
+                            className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-sm font-semibold ${
                               unit.kategori === "eselon_2"
                                 ? "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
                                 : "bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300"
@@ -827,13 +827,13 @@ const KonselorManajemenTalenta = () => {
                                 unit.kategori === "eselon_2"
                                   ? "fa-building"
                                   : "fa-map-marker-alt"
-                              } text-[10px]`}
+                              } text-sm`}
                             />
                             {unit.kategori_label}
                           </span>
 
                           {!hasActive && (
-                            <span className="text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                            <span className="text-sm font-medium text-amber-700 dark:text-amber-300">
                               Belum ada konselor
                             </span>
                           )}
@@ -864,7 +864,7 @@ const KonselorManajemenTalenta = () => {
                                   {a.name}
                                 </span>
                                 {a.status !== "aktif" && (
-                                  <span className="text-[10px] text-gray-500">
+                                  <span className="text-sm text-gray-500">
                                     (Nonaktif)
                                   </span>
                                 )}
@@ -1010,12 +1010,12 @@ const KonselorManajemenTalenta = () => {
                                   <div className="text-sm font-semibold text-gray-900 dark:text-white truncate">
                                     {emp.nama || emp.name}
                                   </div>
-                                  <div className="text-[11px] text-gray-500 dark:text-gray-400 truncate">
+                                  <div className="text-sm text-gray-500 dark:text-gray-400 truncate">
                                     {emp.nip} • {emp.jabatan || emp.jabatan_name || "-"}
                                   </div>
                                 </div>
                                 {alreadyRegistered && (
-                                  <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                  <span className="text-sm font-medium px-1.5 py-0.5 rounded bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
                                     Terdaftar
                                   </span>
                                 )}
@@ -1173,7 +1173,7 @@ const KonselorManajemenTalenta = () => {
                                 {unit.unit_kerja}
                               </span>
                               <span
-                                className={`px-1.5 py-0.5 rounded text-[10px] font-semibold ${
+                                className={`px-1.5 py-0.5 rounded text-sm font-semibold ${
                                   unit.kategori === "eselon_2"
                                     ? "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
                                     : "bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300"
@@ -1185,7 +1185,7 @@ const KonselorManajemenTalenta = () => {
                               </span>
                             </div>
                             {otherKonselors.length > 0 && (
-                              <div className="text-[11px] text-gray-500 dark:text-gray-400 mt-0.5">
+                              <div className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
                                 Diampu juga oleh:{" "}
                                 {otherKonselors.map((o) => o.name).join(", ")}
                               </div>
@@ -1229,7 +1229,7 @@ const KonselorManajemenTalenta = () => {
                               onClick={() => toggleUnitSelection(id)}
                               className="text-gray-400 hover:text-red-500 cursor-pointer"
                             >
-                              <i className="fas fa-times text-[10px]" />
+                              <i className="fas fa-times text-sm" />
                             </button>
                           </span>
                         );
