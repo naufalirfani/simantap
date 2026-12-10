@@ -11,6 +11,7 @@ import SearchableSelect from "../components/SearchableSelect";
 import PengajuanPenilaianModal from "../components/PengajuanPenilaianModal";
 import PengajuanPenilaianHistory from "../components/PengajuanPenilaianHistory";
 import KonselingPegawaiSection from "../components/KonselingPegawaiSection";
+import PegawaiKotakLogSection from "../components/PegawaiKotakLogSection";
 import {
   fetchPegawaiByNip,
   fetchIndikators,
@@ -2878,6 +2879,7 @@ const DetailPegawai = () => {
             { key: "pendidikan", label: "Pendidikan", icon: "university" },
             { key: "penghargaan", label: "Penghargaan", icon: "trophy" },
             { key: "umpan_balik", label: "Riwayat Umpan Balik 360", icon: "comments" },
+            { key: "kotak_talenta", label: "Kotak Talenta", icon: "th-large" },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -2949,6 +2951,13 @@ const DetailPegawai = () => {
               )}
               {activeRiwayatTab === "umpan_balik" && (
                 <RiwayatUmpanBalikPanel data={pegawaiData?.riwayat_umpan_balik} />
+              )}
+              {activeRiwayatTab === "kotak_talenta" && pegawaiData && (
+                <PegawaiKotakLogSection
+                  pegawaiId={pegawaiData.id}
+                  refreshTrigger={pengajuanRefreshTrigger}
+                  embedded={true}
+                />
               )}
             </>
           )}

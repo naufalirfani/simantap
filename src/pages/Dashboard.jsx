@@ -21,6 +21,7 @@ import {
 } from "chart.js";
 import EmployeeCountBox from "../components/EmployeeCountBox";
 import EmployeeListModal from "../components/EmployeeListModal";
+import DashboardKotakLogSection from "../components/DashboardKotakLogSection";
 import Breadcrumb from "../components/Breadcrumb";
 import IconButton from "../components/IconButton";
 import SearchableSelect from "../components/SearchableSelect";
@@ -2371,6 +2372,9 @@ const Dashboard = () => {
           </div>
         </div>
       </div>
+
+      {/* Log Perubahan Kotak Talenta Semua Pegawai */}
+      <DashboardKotakLogSection />
 
       {/* Employee List Modal */}
       <EmployeeListModal

@@ -2394,3 +2394,32 @@ export const fetchKonselingRekamanBlobUrl = async (id) => {
   const blob = await response.blob();
   return URL.createObjectURL(blob);
 };
+
+/**
+ * Talent Box Change Log APIs
+ */
+export const fetchPegawaiPenilaianLogs = async (pegawaiIdOrNip) =>
+  konselorRequest(`/api/penilaian-logs/pegawai/${encodeURIComponent(pegawaiIdOrNip)}`, {
+    method: "GET",
+  });
+
+export const fetchAllPenilaianLogs = async ({
+  q = "",
+  kotak_id = "",
+  only_kotak_changed = false,
+  include_initial = true,
+  page = 1,
+  per_page = 10,
+} = {}) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (kotak_id) params.set("kotak_id", String(kotak_id));
+  if (only_kotak_changed) params.set("only_kotak_changed", "true");
+  if (!include_initial) params.set("include_initial", "false");
+  if (page) params.set("page", String(page));
+  if (per_page) params.set("per_page", String(per_page));
+  const qs = params.toString();
+  return konselorRequest(`/api/penilaian-logs${qs ? `?${qs}` : ""}`, {
+    method: "GET",
+  });
+};
