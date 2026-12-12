@@ -40,8 +40,8 @@ const SSOLogin = () => {
         const loginResult = await login(token, nip);
 
         if (loginResult?.success) {
-          // Store SSO token in sessionStorage for persistence across page loads
-          sessionStorage.setItem('auth_sso_token', token);
+          // Store SSO token in localStorage for persistence across page loads & tabs
+          localStorage.setItem('auth_sso_token', token);
           setLoggedNip(nip);
 
           if (loginResult.isKonselor) {

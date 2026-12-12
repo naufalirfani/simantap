@@ -16,6 +16,8 @@ const PengajuanPenilaianModal = ({
   onSubmitSuccess,
   tutorialHighlightRef,
   tipeNilai = "potensial", // "potensial" or "kinerja"
+  prefillData = null,
+  riwayatSertifikasi = [],
 }) => {
   const [subIndikators, setSubIndikators] = useState([]);
   const [instrumens, setInstrumens] = useState([]);
@@ -25,6 +27,7 @@ const PengajuanPenilaianModal = ({
   // Form fields
   const [selectedSubindikator, setSelectedSubindikator] = useState(null);
   const [selectedInstrumen, setSelectedInstrumen] = useState(null);
+  const [selectedSertifikasi, setSelectedSertifikasi] = useState(null);
   const [tanggalSK, setTanggalSK] = useState("");
   const [masaBerlakuMulai, setMasaBerlakuMulai] = useState("");
   const [masaBerlakuSelesai, setMasaBerlakuSelesai] = useState("");
@@ -48,18 +51,45 @@ const PengajuanPenilaianModal = ({
         fetchInstrumens(),
       ]);
 
-      // Filter subindikators to only show "Penugasan Dalam Jabatan Nondefinitif", "Penugasan dalam Tim Kerja", and "Penghargaan atas Capaian Kinerja"
+      // Filter subindikators to show "Penugasan Dalam Jabatan Nondefinitif", "Penugasan dalam Tim Kerja", "Penghargaan atas Capaian Kinerja", and "Diklat Kepemimpinan/Keahlian/Penjenjangan" (Sertifikasi)
       const filteredSubs = subs.filter((sub) => {
         const nama = (sub.subindikator || sub.nama || "").toLowerCase();
         return (
           nama.includes("penugasan dalam jabatan nondefinitif") ||
           nama.includes("penugasan dalam tim kerja") ||
-          nama.includes("penghargaan atas capaian kinerja")
+          nama.includes("penghargaan atas capaian kinerja") ||
+          nama.includes("diklat kepemimpinan") ||
+          nama.includes("diklat keahlian") ||
+          nama.includes("diklat penjenjangan")
         );
       });
 
       setSubIndikators(filteredSubs);
       setInstrumens(insts || []);
+
+      // Apply prefillData when opening from Riwayat Sertifikasi
+      if (prefillData) {
+        const keyword = (prefillData.subindikatorKeyword || "diklat kepemimpinan").toLowerCase();
+        const matchedSub =
+          filteredSubs.find((s) => (s.subindikator || s.nama || "").toLowerCase().includes(keyword)) ||
+          filteredSubs.find((s) => {
+            const n = (s.subindikator || s.nama || "").toLowerCase();
+            return n.includes("diklat keahlian") || n.includes("diklat penjenjangan");
+          });
+
+        if (matchedSub) {
+          setSelectedSubindikator(matchedSub);
+        }
+        if (prefillData.sertifikasiItem) {
+          applySertifikasiSelection(prefillData.sertifikasiItem);
+        } else {
+          if (prefillData.tanggal_sk) setTanggalSK(prefillData.tanggal_sk);
+          if (prefillData.masa_berlaku_mulai) setMasaBerlakuMulai(prefillData.masa_berlaku_mulai);
+          if (prefillData.masa_berlaku_selesai) setMasaBerlakuSelesai(prefillData.masa_berlaku_selesai);
+          if (prefillData.institusi_penyelenggara) setInstitusiPenyelenggara(prefillData.institusi_penyelenggara);
+          if (prefillData.catatan) setCatatan(prefillData.catatan);
+        }
+      }
     } catch (error) {
       console.error("Error loading data:", error);
       Swal.fire({
@@ -117,16 +147,46 @@ const PengajuanPenilaianModal = ({
     }
   };
 
-  const isPenghargaan = Boolean(
-    (
-      selectedSubindikator?.subindikator ||
-      selectedSubindikator?.nama ||
-      selectedSubindikator?.name ||
-      ""
-    )
-      .toLowerCase()
-      .includes("penghargaan atas capaian kinerja")
-  );
+  const toInputDate = (dmy) => {
+    if (!dmy || typeof dmy !== "string") return "";
+    const parts = dmy.trim().split("-");
+    if (parts.length === 3 && parts[0].length === 2 && parts[2].length === 4) {
+      return `${parts[2]}-${parts[1]}-${parts[0]}`;
+    }
+    return dmy;
+  };
+
+  const getSertifikasiKey = (item, idx) =>
+    String(item?.id || item?.noSertifikat || idx);
+
+  const applySertifikasiSelection = (item) => {
+    setSelectedSertifikasi(item || null);
+    if (!item) return;
+
+    setTanggalSK(toInputDate(item.tanggalSertifikat));
+    setMasaBerlakuMulai(toInputDate(item.masaBerlakuSertMulai));
+    setMasaBerlakuSelesai(toInputDate(item.masaBerlakuSertSelesai));
+    setInstitusiPenyelenggara(item.lembagaSertifikasiNama || "");
+    const noteParts = [
+      item.namaSertifikasi ? `Sertifikasi: ${item.namaSertifikasi}` : null,
+      item.noSertifikat ? `No: ${item.noSertifikat}` : null,
+    ].filter(Boolean);
+    setCatatan(noteParts.join(" | "));
+  };
+
+  const selectedSubNameLower = (
+    selectedSubindikator?.subindikator ||
+    selectedSubindikator?.nama ||
+    selectedSubindikator?.name ||
+    ""
+  ).toLowerCase();
+
+  const isPenghargaan = selectedSubNameLower.includes("penghargaan atas capaian kinerja");
+  const isSertifikasi =
+    selectedSubNameLower.includes("diklat kepemimpinan") ||
+    selectedSubNameLower.includes("diklat keahlian") ||
+    selectedSubNameLower.includes("diklat penjenjangan") ||
+    selectedSubNameLower.includes("sertifikasi");
 
   const getInstrumenTahun = (inst) => {
     const text = inst?.instrumen || inst?.nama || inst?.name || "";
@@ -156,7 +216,16 @@ const PengajuanPenilaianModal = ({
       return false;
     }
 
-    if (!selectedInstrumen) {
+    if (isSertifikasi) {
+      if (!selectedSertifikasi) {
+        Swal.fire({
+          icon: "warning",
+          title: "Validasi",
+          text: "Silakan pilih sertifikasi yang ingin diajukan",
+        });
+        return false;
+      }
+    } else if (!selectedInstrumen) {
       Swal.fire({
         icon: "warning",
         title: "Validasi",
@@ -165,7 +234,7 @@ const PengajuanPenilaianModal = ({
       return false;
     }
 
-    if (!tanggalSK) {
+    if (!isSertifikasi && !tanggalSK) {
       Swal.fire({
         icon: "warning",
         title: "Validasi",
@@ -201,7 +270,7 @@ const PengajuanPenilaianModal = ({
         });
         return false;
       }
-    } else {
+    } else if (!isSertifikasi) {
       if (!masaBerlakuMulai || !masaBerlakuSelesai) {
         Swal.fire({
           icon: "warning",
@@ -225,7 +294,7 @@ const PengajuanPenilaianModal = ({
       Swal.fire({
         icon: "warning",
         title: "Validasi",
-        text: "Silakan upload bukti dukung",
+        text: isSertifikasi ? "Silakan upload bukti dukung berupa sertifikat" : "Silakan upload bukti dukung",
       });
       return false;
     }
@@ -239,14 +308,27 @@ const PengajuanPenilaianModal = ({
     try {
       setIsSubmitting(true);
 
+      const sertifikasiPath = (() => {
+        if (!selectedSertifikasi?.path || typeof selectedSertifikasi.path !== "object") {
+          return null;
+        }
+        const firstEntry = Object.values(selectedSertifikasi.path)[0];
+        return firstEntry?.dok_uri || firstEntry?.object || null;
+      })();
+
       const response = await createPengajuanPenilaian({
         pegawai_id: pegawaiId,
         subindikator_id: selectedSubindikator.id,
-        instrumen_id: selectedInstrumen.id,
+        instrumen_id: isSertifikasi ? null : selectedInstrumen?.id,
+        sertifikasi_id: isSertifikasi
+          ? String(selectedSertifikasi?.id || selectedSertifikasi?.noSertifikat || selectedSertifikasi?.namaSertifikasi || "")
+          : null,
+        sertifikasi_data: isSertifikasi ? selectedSertifikasi : null,
+        bukti_dukung: isSertifikasi && !buktiDukung ? sertifikasiPath : null,
         tanggal_sk: tanggalSK,
-        masa_berlaku_mulai: isPenghargaan ? null : masaBerlakuMulai,
-        masa_berlaku_selesai: isPenghargaan ? null : masaBerlakuSelesai,
-        institusi_penyelenggara: isPenghargaan ? institusiPenyelenggara.trim() : null,
+        masa_berlaku_mulai: isPenghargaan ? null : (masaBerlakuMulai || null),
+        masa_berlaku_selesai: isPenghargaan ? null : (masaBerlakuSelesai || null),
+        institusi_penyelenggara: (isPenghargaan || isSertifikasi) ? (institusiPenyelenggara.trim() || null) : null,
         file: buktiDukung,
         catatan: catatan || null,
       });
@@ -282,6 +364,7 @@ const PengajuanPenilaianModal = ({
   const resetForm = () => {
     setSelectedSubindikator(null);
     setSelectedInstrumen(null);
+    setSelectedSertifikasi(null);
     setTanggalSK("");
     setMasaBerlakuMulai("");
     setMasaBerlakuSelesai("");
@@ -307,6 +390,15 @@ const PengajuanPenilaianModal = ({
     value: inst.id,
     label: inst.instrumen || inst.nama || inst.name,
   }));
+  const sertifikasiList = Array.isArray(riwayatSertifikasi) ? riwayatSertifikasi : [];
+  const sertifikasiOptions = sertifikasiList.map((item, idx) => {
+    const tgl = item.tanggalSertifikat ? ` (${item.tanggalSertifikat})` : "";
+    const no = item.noSertifikat ? ` - ${item.noSertifikat}` : "";
+    return {
+      value: getSertifikasiKey(item, idx),
+      label: `${item.namaSertifikasi || "Sertifikasi"}${no}${tgl}`,
+    };
+  });
 
   return (
     <>
@@ -368,11 +460,14 @@ const PengajuanPenilaianModal = ({
                   onChange={(value) => {
                     const selected = subIndikators.find((s) => s.id === value);
                     setSelectedSubindikator(selected);
-                    // Reset instrumen and specific fields when subindikator changes
+                    // Reset instrumen, sertifikasi and specific fields when subindikator changes
                     setSelectedInstrumen(null);
+                    setSelectedSertifikasi(null);
+                    setTanggalSK("");
                     setInstitusiPenyelenggara("");
                     setMasaBerlakuMulai("");
                     setMasaBerlakuSelesai("");
+                    setCatatan("");
                   }}
                   options={subindikatorOptions}
                   placeholder="Pilih subindikator"
@@ -380,105 +475,188 @@ const PengajuanPenilaianModal = ({
                 />
               </div>
 
-              {/* Instrumen */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Instrumen <span className="text-red-500">*</span>
-                </label>
-                <SearchableSelect
-                  value={selectedInstrumen?.id}
-                  onChange={(value) => {
-                    const selected = availableInstrumens.find(
-                      (i) => i.id === value
-                    );
-                    setSelectedInstrumen(selected);
-                  }}
-                  options={instrumenOptions}
-                  placeholder={
-                    !selectedSubindikator
-                      ? "Pilih subindikator terlebih dahulu"
-                      : "Pilih instrumen"
-                  }
-                  isDisabled={!selectedSubindikator || availableInstrumens.length === 0}
-                />
-                {selectedSubindikator && availableInstrumens.length === 0 && (
-                  <p className="text-sm text-amber-600 dark:text-amber-400 mt-1">
-                    Tidak ada instrumen untuk subindikator yang dipilih
-                  </p>
-                )}
-              </div>
-
-              {/* Tanggal SK */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Tanggal SK <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="date"
-                  value={tanggalSK}
-                  min={isPenghargaan ? minTanggalSKStr : undefined}
-                  max={isPenghargaan ? todayStr : undefined}
-                  onClick={(e) => e.currentTarget.showPicker?.()}
-                  onFocus={(e) => e.currentTarget.showPicker?.()}
-                  onChange={(e) => setTanggalSK(e.target.value)}
-                  className="w-full cursor-pointer px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
-                {isPenghargaan && dynamicYears && (
-                  <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
-                    * Sesuai ketentuan instrumen, tanggal SK penghargaan harus dalam kurun waktu {dynamicYears} tahun terakhir.
-                  </p>
-                )}
-              </div>
-
-              {isPenghargaan ? (
-                /* Institusi Penyelenggara */
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Institusi Penyelenggara <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    value={institusiPenyelenggara}
-                    onChange={(e) => setInstitusiPenyelenggara(e.target.value)}
-                    placeholder="Masukkan institusi penyelenggara (contoh: Kementerian PANRB, BKN, dsb.)"
-                    className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                  />
-                </div>
-              ) : (
-                /* Masa Berlaku */
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                    Masa Berlaku <span className="text-red-500">*</span>
-                  </label>
-                  <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2 items-center">
-                    <input
-                      type="date"
-                      value={masaBerlakuMulai}
-                      onClick={(e) => e.currentTarget.showPicker?.()}
-                      onFocus={(e) => e.currentTarget.showPicker?.()}
-                      onChange={(e) => setMasaBerlakuMulai(e.target.value)}
-                      className="w-full cursor-pointer px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+              {isSertifikasi ? (
+                /* Pilih Sertifikasi dari Riwayat Sertifikasi */
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Pilih Sertifikasi <span className="text-red-500">*</span>
+                    </label>
+                    <SearchableSelect
+                      value={
+                        selectedSertifikasi
+                          ? getSertifikasiKey(
+                              selectedSertifikasi,
+                              sertifikasiList.indexOf(selectedSertifikasi)
+                            )
+                          : undefined
+                      }
+                      onChange={(value) => {
+                        const idx = sertifikasiList.findIndex(
+                          (item, i) => getSertifikasiKey(item, i) === String(value)
+                        );
+                        if (idx >= 0) {
+                          applySertifikasiSelection(sertifikasiList[idx]);
+                        }
+                      }}
+                      options={sertifikasiOptions}
+                      placeholder={
+                        sertifikasiOptions.length === 0
+                          ? "Tidak ada data riwayat sertifikasi"
+                          : "Pilih sertifikasi yang akan diajukan"
+                      }
+                      disabled={sertifikasiOptions.length === 0}
                     />
-                    <span className="text-center text-sm text-gray-500 dark:text-gray-400">
-                      s/d
-                    </span>
-                    <input
-                      type="date"
-                      value={masaBerlakuSelesai}
-                      min={masaBerlakuMulai || undefined}
-                      onClick={(e) => e.currentTarget.showPicker?.()}
-                      onFocus={(e) => e.currentTarget.showPicker?.()}
-                      onChange={(e) => setMasaBerlakuSelesai(e.target.value)}
-                      className="w-full cursor-pointer px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
-                    />
+                    {sertifikasiOptions.length === 0 && (
+                      <p className="text-sm text-amber-600 dark:text-amber-400 mt-1">
+                        Belum ada data riwayat sertifikasi dari hasil sinkronisasi.
+                      </p>
+                    )}
+                  </div>
+                  <div className="flex items-start gap-2.5 rounded-lg border border-teal-200 bg-teal-50/80 px-3.5 py-2.5 text-xs text-teal-800 dark:border-teal-800/60 dark:bg-teal-900/20 dark:text-teal-200">
+                    <i className="fas fa-calculator mt-0.5 text-teal-600 dark:text-teal-400" />
+                    <p>
+                      Instrumen dan nilai akan <strong>dihitung secara otomatis</strong> berdasarkan akumulasi sertifikasi &amp; diklat yang memenuhi syarat saat pengajuan disetujui Admin.
+                    </p>
                   </div>
                 </div>
+              ) : (
+                /* Instrumen */
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                    Instrumen <span className="text-red-500">*</span>
+                  </label>
+                  <SearchableSelect
+                    value={selectedInstrumen?.id}
+                    onChange={(value) => {
+                      const selected = availableInstrumens.find(
+                        (i) => i.id === value
+                      );
+                      setSelectedInstrumen(selected);
+                    }}
+                    options={instrumenOptions}
+                    placeholder={
+                      !selectedSubindikator
+                        ? "Pilih subindikator terlebih dahulu"
+                        : "Pilih instrumen"
+                    }
+                    isDisabled={!selectedSubindikator || availableInstrumens.length === 0}
+                  />
+                  {selectedSubindikator && availableInstrumens.length === 0 && (
+                    <p className="text-sm text-amber-600 dark:text-amber-400 mt-1">
+                      Tidak ada instrumen untuk subindikator yang dipilih
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {isSertifikasi ? (
+                selectedSertifikasi && (
+                  <div className="rounded-xl border border-amber-200 bg-amber-50/70 dark:border-amber-800/50 dark:bg-amber-900/15 p-4 space-y-2 text-sm">
+                    <p className="font-semibold text-amber-800 dark:text-amber-300">
+                      <i className="fas fa-certificate mr-1.5" />
+                      Ringkasan Data Sertifikasi (Terisi Otomatis)
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-gray-700 dark:text-gray-300">
+                      <div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block">Tanggal Sertifikat</span>
+                        <span className="font-medium">{selectedSertifikasi.tanggalSertifikat || "-"}</span>
+                      </div>
+                      <div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block">No. Sertifikat</span>
+                        <span className="font-medium">{selectedSertifikasi.noSertifikat || "-"}</span>
+                      </div>
+                      <div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block">Institusi / Lembaga</span>
+                        <span className="font-medium">{selectedSertifikasi.lembagaSertifikasiNama || "-"}</span>
+                      </div>
+                      <div>
+                        <span className="text-xs text-gray-500 dark:text-gray-400 block">Masa Berlaku</span>
+                        <span className="font-medium">
+                          {selectedSertifikasi.masaBerlakuSertMulai
+                            ? `${selectedSertifikasi.masaBerlakuSertMulai}${selectedSertifikasi.masaBerlakuSertSelesai ? ` s/d ${selectedSertifikasi.masaBerlakuSertSelesai}` : ""}`
+                            : "-"}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                )
+              ) : (
+                <>
+                  {/* Tanggal SK */}
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                      Tanggal SK <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="date"
+                      value={tanggalSK}
+                      min={isPenghargaan ? minTanggalSKStr : undefined}
+                      max={isPenghargaan ? todayStr : undefined}
+                      onClick={(e) => e.currentTarget.showPicker?.()}
+                      onFocus={(e) => e.currentTarget.showPicker?.()}
+                      onChange={(e) => setTanggalSK(e.target.value)}
+                      className="w-full cursor-pointer px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                    />
+                    {isPenghargaan && dynamicYears && (
+                      <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                        * Sesuai ketentuan instrumen, tanggal SK penghargaan harus dalam kurun waktu {dynamicYears} tahun terakhir.
+                      </p>
+                    )}
+                  </div>
+
+                  {isPenghargaan ? (
+                    /* Institusi Penyelenggara */
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Institusi Penyelenggara <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={institusiPenyelenggara}
+                        onChange={(e) => setInstitusiPenyelenggara(e.target.value)}
+                        placeholder="Masukkan institusi penyelenggara (contoh: Kementerian PANRB, BKN, dsb.)"
+                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                  ) : (
+                    /* Masa Berlaku */
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                        Masa Berlaku <span className="text-red-500">*</span>
+                      </label>
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr_auto_1fr] gap-2 items-center">
+                        <input
+                          type="date"
+                          value={masaBerlakuMulai}
+                          onClick={(e) => e.currentTarget.showPicker?.()}
+                          onFocus={(e) => e.currentTarget.showPicker?.()}
+                          onChange={(e) => setMasaBerlakuMulai(e.target.value)}
+                          className="w-full cursor-pointer px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        />
+                        <span className="text-center text-sm text-gray-500 dark:text-gray-400">
+                          s/d
+                        </span>
+                        <input
+                          type="date"
+                          value={masaBerlakuSelesai}
+                          min={masaBerlakuMulai || undefined}
+                          onClick={(e) => e.currentTarget.showPicker?.()}
+                          onFocus={(e) => e.currentTarget.showPicker?.()}
+                          onChange={(e) => setMasaBerlakuSelesai(e.target.value)}
+                          className="w-full cursor-pointer px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        />
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
 
               {/* Bukti Dukung */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Bukti Dukung (Upload File) <span className="text-red-500">*</span>
+                  {isSertifikasi ? "Bukti Dukung Sertifikat (Upload File)" : "Bukti Dukung (Upload File)"}{" "}
+                  <span className="text-red-500">*</span>
                 </label>
                 <div className="flex items-center gap-3">
                   <input

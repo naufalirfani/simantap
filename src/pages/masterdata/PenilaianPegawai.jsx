@@ -134,7 +134,7 @@ const PenilaianPegawai = () => {
     const result = await Swal.fire({
       icon: "question",
       title: "Sinkronisasi Pegawai",
-      text: "Sinkronisasi akan mengambil data pegawai terbaru dari layanan. Lanjutkan?",
+      text: "Sinkronisasi akan mengambil data pegawai dan riwayat terbaru (pendidikan, SKP, jabatan, diklat, sertifikasi, dan hukdis) dari layanan OKK. Lanjutkan?",
       showCancelButton: true,
       confirmButtonText: "Ya",
       cancelButtonText: "Batal",

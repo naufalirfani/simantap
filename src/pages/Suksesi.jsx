@@ -9,8 +9,8 @@ import {
   fetchPetaJabatanKosong,
   fetchRekomendasiPegawai,
   exportRekomendasiPegawaiExcel,
-  assignSuksesor,
-  cancelSuksesor,
+  fetchRencanaSuksesiList,
+  submitRencanaSuksesi,
   fetchSyaratSuksesi,
   fetchIndikators,
   fetchInstrumens,
@@ -383,100 +383,146 @@ const Suksesi = () => {
     }
   };
 
-  const handleAssignSuksesor = async (pegawai) => {
-    if (!selectedJabatan || !pegawai) return;
+  const [existingRencana, setExistingRencana] = useState(null);
+  const [showAjukanModal, setShowAjukanModal] = useState(false);
+  const [ajukanSelectedIds, setAjukanSelectedIds] = useState([]);
+  const [ajukanCatatan, setAjukanCatatan] = useState("");
+  const [submittingRencana, setSubmittingRencana] = useState(false);
 
-    const currentSuksesorName = selectedJabatanData?.suksesor?.pegawai?.name;
-    let confirmHtml = `Tetapkan <strong>${pegawai.nama}</strong> sebagai suksesor untuk jabatan <strong>${selectedJabatanData?.nama_jabatan || "ini"}</strong>?`;
-    if (currentSuksesorName) {
-      confirmHtml = `Jabatan ini saat ini memiliki suksesor <strong>${currentSuksesorName}</strong>.<br/><br/>Apakah Anda yakin ingin menggantinya dengan <strong>${pegawai.nama}</strong>?`;
+  const loadExistingRencana = async (jabatanId) => {
+    if (!jabatanId) {
+      setExistingRencana(null);
+      return;
     }
-
-    const result = await Swal.fire({
-      title: "Konfirmasi Pilihan Suksesor",
-      html: confirmHtml,
-      icon: "question",
-      showCancelButton: true,
-      confirmButtonColor: PRIMARY_COLORS.teal,
-      cancelButtonColor: "#d33",
-      confirmButtonText: "Ya, Tetapkan",
-      cancelButtonText: "Batal",
-      reverseButtons: true,
-    });
-
-    if (!result.isConfirmed) return;
-
     try {
-      setActionLoading(true);
-      await assignSuksesor({
-        peta_jabatan_id: selectedJabatan,
-        pegawai_id: pegawai.id,
-      });
-
-      await Swal.fire({
-        icon: "success",
-        title: "Sukses",
-        text: `${pegawai.nama} berhasil ditetapkan sebagai suksesor.`,
-        confirmButtonColor: PRIMARY_COLORS.teal,
-        timer: 2000,
-      });
-
-      await reloadAllData(selectedJabatan);
+      const res = await fetchRencanaSuksesiList({ peta_jabatan_id: jabatanId });
+      const active = (res?.data || []).find((r) =>
+        ["Diajukan", "Menunggu Approval", "Disetujui", "Ditetapkan"].includes(r.status)
+      );
+      setExistingRencana(active || null);
     } catch (err) {
-      console.error("Error assigning suksesor:", err);
-      Swal.fire({
-        icon: "error",
-        title: "Gagal Menetapkan Suksesor",
-        text: err.message || "Terjadi kesalahan saat menetapkan suksesor.",
-        confirmButtonColor: PRIMARY_COLORS.teal,
-      });
-    } finally {
-      setActionLoading(false);
+      console.error("Error loading existing rencana suksesi:", err);
+      setExistingRencana(null);
     }
   };
 
-  const handleCancelSuksesor = async (petaJabatanId, pegawaiName) => {
-    const targetId = petaJabatanId || selectedJabatan;
-    if (!targetId) return;
+  const handleOpenAjukanModal = () => {
+    const candidates = Array.isArray(rekomendasiPegawai)
+      ? rekomendasiPegawai
+      : Array.isArray(rekomendasiPegawai?.data)
+      ? rekomendasiPegawai.data
+      : [];
+    if (candidates.length === 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "Belum Ada Kandidat",
+        text: "Tidak ada kandidat rekomendasi pada tab ini untuk diajukan dalam rencana suksesi.",
+        confirmButtonColor: PRIMARY_COLORS.teal,
+      });
+      return;
+    }
+    const topThreeIds = candidates
+      .filter((c) => [7, 8, 9].includes(Number(c.kotak_rank)))
+      .slice(0, 3)
+      .map((c) => c.id);
+    setAjukanSelectedIds(topThreeIds);
+    setAjukanCatatan("");
+    setShowAjukanModal(true);
+  };
 
-    const targetName = pegawaiName || selectedJabatanData?.suksesor?.pegawai?.name || "suksesor terpilih";
+  const toggleAjukanCandidate = (cand) => {
+    if (![7, 8, 9].includes(Number(cand.kotak_rank))) return;
+    setAjukanSelectedIds((prev) =>
+      prev.includes(cand.id)
+        ? prev.filter((id) => id !== cand.id)
+        : [...prev, cand.id]
+    );
+  };
 
-    const result = await Swal.fire({
-      title: "Batalkan Suksesor?",
-      html: `Apakah Anda yakin ingin membatalkan <strong>${targetName}</strong> sebagai suksesor untuk jabatan ini?`,
-      icon: "warning",
+  const handleSubmitRencanaSuksesi = async (e) => {
+    e.preventDefault();
+    if (!selectedJabatan) return;
+    const candidates = Array.isArray(rekomendasiPegawai)
+      ? rekomendasiPegawai
+      : Array.isArray(rekomendasiPegawai?.data)
+      ? rekomendasiPegawai.data
+      : [];
+
+    const selectedCandidates = candidates.filter(
+      (c) =>
+        ajukanSelectedIds.includes(c.id) &&
+        [7, 8, 9].includes(Number(c.kotak_rank))
+    );
+
+    if (selectedCandidates.length === 0) {
+      Swal.fire({
+        icon: "warning",
+        title: "Kandidat Belum Dipilih",
+        text: "Pilih minimal 1 kandidat yang berada di Kotak 7, 8, atau 9.",
+        confirmButtonColor: PRIMARY_COLORS.teal,
+      });
+      return;
+    }
+
+    const confirm = await Swal.fire({
+      icon: "question",
+      title: "Ajukan Rencana Suksesi?",
+      text: `Anda akan mengajukan ${selectedCandidates.length} kandidat terpilih untuk jabatan ini ke tahap Rencana Suksesi.`,
       showCancelButton: true,
-      confirmButtonColor: "#d33",
-      cancelButtonColor: "#6b7280",
-      confirmButtonText: "Ya, Batalkan",
-      cancelButtonText: "Kembali",
+      confirmButtonText: "Ya, Ajukan",
+      cancelButtonText: "Batal",
+      confirmButtonColor: PRIMARY_COLORS.blue,
+      cancelButtonColor: PRIMARY_COLORS.red,
+      reverseButtons: true,
     });
+    if (!confirm.isConfirmed) return;
 
-    if (!result.isConfirmed) return;
+    const jalur = activeTab === "rotasi" ? "mutasi" : "promosi";
+    const payload = {
+      peta_jabatan_id: selectedJabatan,
+      jalur_utama: jalur,
+      selected_pegawai_id: selectedCandidates[0]?.id || null,
+      catatan_pengajuan: ajukanCatatan.trim() || null,
+      kandidat: selectedCandidates.map((c, idx) => ({
+        pegawai_id: c.id,
+        nip: c.nip,
+        nama: c.nama,
+        jabatan: c.jabatan,
+        unit_kerja: c.unit_kerja,
+        golongan: c.golongan,
+        jalur,
+        kotak_rank: c.kotak_rank ?? null,
+        nilai_potensial: c.nilai_potensial ?? null,
+        nilai_kinerja: c.nilai_kinerja ?? null,
+        nilai_talenta: c.nilai_talenta ?? null,
+        nilai_akhir_talenta: c.nilai_akhir_talenta ?? null,
+        ranking: c.ranking ?? idx + 1,
+        avatar: c.avatar ?? null,
+      })),
+    };
 
     try {
-      setActionLoading(true);
-      await cancelSuksesor(targetId);
-
-      await Swal.fire({
+      setSubmittingRencana(true);
+      await submitRencanaSuksesi(payload);
+      setShowAjukanModal(false);
+      await loadExistingRencana(selectedJabatan);
+      window.dispatchEvent(new Event("penempatan-updated"));
+      Swal.fire({
         icon: "success",
-        title: "Pilihan Dibatalkan",
-        text: "Pilihan suksesor berhasil dibatalkan. Pegawai kembali tersedia dalam bursa suksesi.",
+        title: "Rencana Suksesi Diajukan",
+        text: "Usulan rencana suksesi berhasil dikirim ke menu Penempatan Talenta → Rencana Suksesi.",
         confirmButtonColor: PRIMARY_COLORS.teal,
-        timer: 2000,
+        timer: 2500,
       });
-
-      await reloadAllData(targetId);
     } catch (err) {
-      console.error("Error canceling suksesor:", err);
       Swal.fire({
         icon: "error",
-        title: "Gagal Membatalkan Suksesor",
-        text: err.message || "Terjadi kesalahan saat membatalkan suksesor.",
-        confirmButtonColor: PRIMARY_COLORS.teal,
+        title: "Gagal Mengajukan",
+        text: err.message || "Terjadi kesalahan saat mengajukan rencana suksesi.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
       });
     } finally {
-      setActionLoading(false);
+      setSubmittingRencana(false);
     }
   };
 
@@ -516,7 +562,10 @@ const Suksesi = () => {
     setSelectedJabatan(jabatanId);
     const jabatan = jabatanKosong.find((j) => j.id === jabatanId);
     setSelectedJabatanData(jabatan);
-    await loadRekomendasi(jabatanId, activeTab === "rotasi", selectedJenisJabatan);
+    await Promise.all([
+      loadRekomendasi(jabatanId, activeTab === "rotasi", selectedJenisJabatan),
+      loadExistingRencana(jabatanId),
+    ]);
   };
 
   const handleTabChange = async (tab) => {
@@ -1222,38 +1271,6 @@ const Suksesi = () => {
             <i className="fas fa-info-circle mr-1.5" />
             Lihat Profil
           </IconButton>
-
-          {isCurrentSuksesor ? (
-            <button
-              type="button"
-              onClick={() =>
-                handleCancelSuksesor(selectedJabatan, pegawai.nama)
-              }
-              disabled={actionLoading}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              title="Batalkan penetapan suksesor"
-            >
-              <i
-                className="fas fa-times-circle"
-                aria-hidden="true"
-              />
-              Batalkan Pilihan
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => handleAssignSuksesor(pegawai)}
-              disabled={actionLoading}
-              className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white bg-teal-500 hover:bg-teal-700 active:bg-emerald-800 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-              title="Pilih sebagai suksesor"
-            >
-              <i
-                className="fas fa-user-check"
-                aria-hidden="true"
-              />
-              Pilih sebagai Suksesor
-            </button>
-          )}
         </div>
       </div>
     );
@@ -2075,19 +2092,44 @@ const Suksesi = () => {
       {/* Recommendations Section */}
       {selectedJabatan ? (
         <div>
-          <div className="mb-4">
-            <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center">
-              <i
-                className="fas fa-users mr-2 text-lg"
-                aria-hidden="true"
-                style={{ color: PRIMARY_COLORS.teal }}
-              ></i>
-              Rekomendasi Pegawai
-            </h2>
-            <p className="text-md text-gray-600 dark:text-gray-400 mt-1">
-              Berikut adalah 3 pegawai yang direkomendasikan untuk mengisi
-              posisi ini
-            </p>
+          <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center">
+                <i
+                  className="fas fa-users mr-2 text-lg"
+                  aria-hidden="true"
+                  style={{ color: PRIMARY_COLORS.teal }}
+                ></i>
+                Rekomendasi Pegawai
+              </h2>
+              <p className="text-md text-gray-600 dark:text-gray-400 mt-1">
+                Berikut adalah 3 pegawai yang direkomendasikan untuk mengisi
+                posisi ini
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {existingRencana ? (
+                <button
+                  type="button"
+                  onClick={() => navigate("/penempatan/rencana-suksesi")}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                >
+                  <i className="fas fa-map-signs" />
+                  <span>Rencana Suksesi: {existingRencana.status}</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleOpenAjukanModal}
+                  disabled={loadingRekomendasi}
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+                >
+                  <i className="fas fa-paper-plane" />
+                  <span>Ajukan Rencana Suksesi</span>
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Banner Suksesor Terpilih */}
@@ -2127,15 +2169,6 @@ const Suksesi = () => {
                   >
                     <i className="fas fa-id-card" aria-hidden="true"></i>
                     Lihat Profil
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleCancelSuksesor(selectedJabatanData.id, selectedJabatanData.suksesor.pegawai.name)}
-                    disabled={actionLoading}
-                    className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 text-sm font-semibold rounded-lg text-white bg-rose-600 hover:bg-rose-700 active:bg-rose-800 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
-                  >
-                    <i className="fas fa-times-circle" aria-hidden="true"></i>
-                    Batalkan Pilihan
                   </button>
                 </div>
               </div>
@@ -3007,6 +3040,145 @@ const Suksesi = () => {
                   <span>Ubah Syarat Suksesi</span>
                 </button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Modal Ajukan Rencana Suksesi */}
+      {showAjukanModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[1px]"
+          onClick={() => !submittingRencana && setShowAjukanModal(false)}
+        >
+          <div
+            className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-gray-900 dark:text-white">
+                  Ajukan Rencana Suksesi
+                </h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                  {selectedJabatanData?.nama_jabatan} • {selectedJabatanData?.unit_kerja}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => !submittingRencana && setShowAjukanModal(false)}
+                className="p-2 rounded-lg text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 cursor-pointer"
+              >
+                <i className="fas fa-times" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitRencanaSuksesi} className="flex-1 overflow-y-auto p-6 space-y-5 text-sm">
+              <div>
+                <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                  Kandidat Rekomendasi ({activeTab === "rotasi" ? "Mutasi / Rotasi" : "Promosi"}) — Pilih Kandidat (Bisa &gt; 1, Khusus Kotak 7, 8, &amp; 9)
+                </label>
+                <div className="space-y-2.5">
+                  {(Array.isArray(rekomendasiPegawai)
+                    ? rekomendasiPegawai
+                    : Array.isArray(rekomendasiPegawai?.data)
+                    ? rekomendasiPegawai.data
+                    : []
+                  ).map((cand, idx) => {
+                    const eligible = [7, 8, 9].includes(Number(cand.kotak_rank));
+                    const checked = eligible && ajukanSelectedIds.includes(cand.id);
+                    return (
+                      <label
+                        key={cand.id}
+                        className={`flex items-start gap-3 p-3.5 rounded-xl border transition-colors ${
+                          !eligible
+                            ? "opacity-60 cursor-not-allowed border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-800/40"
+                            : checked
+                            ? "cursor-pointer border-[#3085d6] bg-blue-50 dark:bg-blue-900/40"
+                            : "cursor-pointer border-gray-200 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700/30"
+                        }`}
+                      >
+                        <input
+                          type="checkbox"
+                          disabled={!eligible}
+                          checked={checked}
+                          onChange={() => eligible && toggleAjukanCandidate(cand)}
+                          className="mt-1 rounded text-[#3085d6] focus:ring-[#3085d6] disabled:opacity-50"
+                        />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="font-semibold text-gray-900 dark:text-white">
+                              #{idx + 1} {cand.nama}
+                            </span>
+                            <div className="flex items-center gap-2">
+                              {!eligible && (
+                                <span className="px-2 py-0.5 rounded-full text-sm font-medium bg-gray-200 dark:bg-gray-700 text-gray-600 dark:text-gray-300">
+                                  Di luar Kotak 7–9
+                                </span>
+                              )}
+                              <span
+                                className={`px-2.5 py-0.5 rounded-full text-sm font-semibold ${
+                                  eligible
+                                    ? "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
+                                    : "bg-gray-100 dark:bg-gray-800 text-gray-500 dark:text-gray-400"
+                                }`}
+                              >
+                                Kotak {cand.kotak_rank ?? "-"} • Nilai {cand.nilai_akhir_talenta ?? cand.nilai_talenta ?? "-"}
+                              </span>
+                              {cand.nip && (
+                                <a
+                                  href={`/detail-pegawai/${cand.nip}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={(e) => e.stopPropagation()}
+                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors"
+                                >
+                                  <span>Detail Pegawai</span>
+                                  <i className="fas fa-external-link-alt text-xs" />
+                                </a>
+                              )}
+                            </div>
+                          </div>
+                          <div className="text-gray-500 dark:text-gray-400 mt-0.5">
+                            NIP {cand.nip} • {cand.jabatan || "-"}
+                          </div>
+                        </div>
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                  Catatan Pengajuan (Opsional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={ajukanCatatan}
+                  onChange={(e) => setAjukanCatatan(e.target.value)}
+                  placeholder="Tuliskan pertimbangan atau catatan pengajuan rencana suksesi..."
+                  className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40"
+                />
+              </div>
+            </form>
+
+            <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex justify-end gap-3">
+              <button
+                type="button"
+                onClick={() => !submittingRencana && setShowAjukanModal(false)}
+                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                onClick={handleSubmitRencanaSuksesi}
+                disabled={submittingRencana}
+                className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              >
+                {submittingRencana && <i className="fas fa-spinner fa-spin" />}
+                <span>Ajukan Rencana Suksesi</span>
+              </button>
             </div>
           </div>
         </div>

@@ -40,14 +40,20 @@ const sanitizeUser = (userData) => {
 };
 
 const readAuthStorageItem = (key, legacyKey = key) => {
+  const localValue = localStorage.getItem(key);
+  if (localValue !== null) return localValue;
+
   const sessionValue = sessionStorage.getItem(key);
-  if (sessionValue !== null) return sessionValue;
+  if (sessionValue !== null) {
+    localStorage.setItem(key, sessionValue);
+    sessionStorage.removeItem(key);
+    return sessionValue;
+  }
 
   const legacyValue = localStorage.getItem(legacyKey);
   if (legacyValue !== null) {
-    // migrate only admin token from legacy storage
     if (key === AUTH_STORAGE_KEYS.adminToken) {
-      sessionStorage.setItem(key, legacyValue);
+      localStorage.setItem(key, legacyValue);
     }
     localStorage.removeItem(legacyKey);
     return legacyValue;
@@ -57,15 +63,20 @@ const readAuthStorageItem = (key, legacyKey = key) => {
 };
 
 const writeAuthStorageItem = (key, value, legacyKey = key) => {
-  // only persist admin token and SSO token per new policy
+  // Persist admin token and SSO token in localStorage so new tabs share the session
   if (key === AUTH_STORAGE_KEYS.adminToken || key === AUTH_STORAGE_KEYS.ssoToken) {
-    sessionStorage.setItem(key, value);
-    localStorage.removeItem(legacyKey);
+    localStorage.setItem(key, value);
+    sessionStorage.removeItem(key);
+    if (legacyKey !== key) {
+      localStorage.removeItem(legacyKey);
+    }
   }
 };
 
 const clearAuthStorage = () => {
-  // remove admin token and legacy keys
+  localStorage.removeItem(AUTH_STORAGE_KEYS.adminToken);
+  localStorage.removeItem(AUTH_STORAGE_KEYS.ssoToken);
+  localStorage.removeItem(AUTH_STORAGE_KEYS.activeRole);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.adminToken);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.ssoToken);
   sessionStorage.removeItem(AUTH_STORAGE_KEYS.activeRole);
@@ -78,14 +89,14 @@ export const AuthProvider = ({ children }) => {
   const [isKonselor, setIsKonselor] = useState(false);
   const [konselorProfile, setKonselorProfile] = useState(null);
   const [activeRole, setActiveRole] = useState(
-    () => sessionStorage.getItem(AUTH_STORAGE_KEYS.activeRole) || "pegawai"
+    () => localStorage.getItem(AUTH_STORAGE_KEYS.activeRole) || "pegawai"
   );
 
   const selectActiveRole = (role) => {
     const nextRole = role === "konselor" ? "konselor" : "pegawai";
     setActiveRole(nextRole);
     try {
-      sessionStorage.setItem(AUTH_STORAGE_KEYS.activeRole, nextRole);
+      localStorage.setItem(AUTH_STORAGE_KEYS.activeRole, nextRole);
     } catch (e) {
       // ignore storage errors
     }

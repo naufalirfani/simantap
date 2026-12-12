@@ -13,20 +13,23 @@ const DetailPegawaiTutorial = ({
   isOpen,
   steps,
   currentStep,
+  skipNotice = false,
   onPrevious,
   onNext,
   onIgnore,
   onClose,
 }) => {
   const [layout, setLayout] = useState(null);
-  const [hasAcknowledgedNotice, setHasAcknowledgedNotice] = useState(false);
+  const [hasAcknowledgedNotice, setHasAcknowledgedNotice] = useState(skipNotice);
 
   useEffect(() => {
     if (!isOpen) {
       setHasAcknowledgedNotice(false);
       setLayout(null);
+    } else if (skipNotice) {
+      setHasAcknowledgedNotice(true);
     }
-  }, [isOpen]);
+  }, [isOpen, skipNotice]);
 
   useEffect(() => {
     if (!isOpen || !hasAcknowledgedNotice) return;

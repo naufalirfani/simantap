@@ -50,6 +50,9 @@ const KonselingPegawaiSection = ({
   pegawaiId,
   canSubmit = true,
   openModalTrigger = 0,
+  tutorialOpenModal = false,
+  tutorialButtonRef = null,
+  tutorialModalRef = null,
 }) => {
   const [konselings, setKonselings] = useState([]);
   const [hasActive, setHasActive] = useState(false);
@@ -133,6 +136,19 @@ const KonselingPegawaiSection = ({
       openModal();
     }
   }, [openModalTrigger, canSubmit, openModal]);
+
+  useEffect(() => {
+    if (tutorialOpenModal) {
+      const firstK = konselorList[0] || null;
+      setSelectedKonselorId(firstK?.id || "");
+      const firstDate = firstK?.available_dates?.[0]?.tanggal || "";
+      setSelectedDate(firstDate);
+      setSelectedSlot(firstK?.available_dates?.[0]?.slots?.[0] || null);
+      setIsModalOpen(true);
+    } else {
+      setIsModalOpen(false);
+    }
+  }, [tutorialOpenModal, konselorList]);
 
   const handleSelectKonselor = (kId) => {
     setSelectedKonselorId(kId);
@@ -282,20 +298,22 @@ const KonselingPegawaiSection = ({
         </div>
 
         {canSubmit && (
-          <IconButton
-            onClick={openModal}
-            variant="primary"
-            size="lg"
-            disabled={hasActive || loading}
-            title={
-              hasActive
-                ? "Anda masih memiliki pengajuan konseling yang aktif"
-                : "Ajukan sesi konsultasi baru"
-            }
-          >
-            <i className="fas fa-calendar-plus mr-2" />
-            {hasActive ? "Konseling Sedang Berjalan" : "Ajukan Konsultasi"}
-          </IconButton>
+          <div ref={tutorialButtonRef} className="inline-block">
+            <IconButton
+              onClick={openModal}
+              variant="primary"
+              size="lg"
+              disabled={hasActive || loading}
+              title={
+                hasActive
+                  ? "Anda masih memiliki pengajuan konseling yang aktif"
+                  : "Ajukan sesi konsultasi baru"
+              }
+            >
+              <i className="fas fa-calendar-plus mr-2" />
+              {hasActive ? "Konseling Sedang Berjalan" : "Ajukan Konsultasi"}
+            </IconButton>
+          </div>
         )}
       </div>
 
@@ -478,6 +496,7 @@ const KonselingPegawaiSection = ({
           onClick={() => !submitting && setIsModalOpen(false)}
         >
           <div
+            ref={tutorialModalRef}
             className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >

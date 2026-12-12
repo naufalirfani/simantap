@@ -2,7 +2,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useSettings } from "../context/SettingsContext";
 import { useAuth } from "../context/AuthContext";
 import { useState, useEffect, useRef } from "react";
-import { fetchPengajuanPenilaianList } from "../services/apiService";
+import { fetchPengajuanPenilaianList, fetchPenempatanCounts } from "../services/apiService";
 import logo from "../assets/logo.png";
 
 const Sidebar = () => {
@@ -18,6 +18,12 @@ const Sidebar = () => {
   const [navScrollable, setNavScrollable] = useState(false);
   const [pendingPath, setPendingPath] = useState(null);
   const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
+  const [penempatanCounts, setPenempatanCounts] = useState({
+    rencana_suksesi: 0,
+    approval_suksesor: 0,
+    penetapan_talenta: 0,
+    total_penempatan: 0,
+  });
   const location = useLocation();
   const navigate = useNavigate();
   const isAdmin = user?.role === "Super Admin" || user?.role === "Admin";
@@ -80,26 +86,40 @@ const Sidebar = () => {
   useEffect(() => {
     if (!isAdmin) {
       setPendingApprovalCount(0);
+      setPenempatanCounts({
+        rencana_suksesi: 0,
+        approval_suksesor: 0,
+        penetapan_talenta: 0,
+        total_penempatan: 0,
+      });
       return;
     }
 
-    const loadPendingApprovalCount = async () => {
+    const loadCounts = async () => {
       try {
-        const result = await fetchPengajuanPenilaianList({
-          status: "Diajukan",
-          with_pagination: false,
-        });
-        setPendingApprovalCount(result?.meta?.total || 0);
+        const [approvalRes, penempatanRes] = await Promise.all([
+          fetchPengajuanPenilaianList({
+            status: "Diajukan",
+            with_pagination: false,
+          }),
+          fetchPenempatanCounts().catch(() => null),
+        ]);
+        setPendingApprovalCount(approvalRes?.meta?.total || 0);
+        if (penempatanRes?.data) {
+          setPenempatanCounts(penempatanRes.data);
+        }
       } catch (error) {
-        console.error("loadPendingApprovalCount error:", error);
+        console.error("loadCounts error:", error);
       }
     };
 
-    loadPendingApprovalCount();
-    const timer = window.setInterval(loadPendingApprovalCount, 60000);
+    loadCounts();
+    const timer = window.setInterval(loadCounts, 60000);
+    window.addEventListener("penempatan-updated", loadCounts);
 
     return () => {
       window.clearInterval(timer);
+      window.removeEventListener("penempatan-updated", loadCounts);
     };
   }, [isAdmin, location.pathname]);
 
@@ -170,6 +190,7 @@ const Sidebar = () => {
           path: "/penempatan",
           label: "Penempatan Talenta",
           icon: "fas fa-user-tie",
+          badge: penempatanCounts.total_penempatan,
           isOpen: penempatanOpen,
           toggleOpen: () => setPenempatanOpen((v) => !v),
           children: [
@@ -177,16 +198,19 @@ const Sidebar = () => {
               path: "/penempatan/rencana-suksesi",
               label: "Rencana Suksesi",
               icon: "fas fa-map-signs",
+              badge: penempatanCounts.rencana_suksesi,
             },
             {
               path: "/penempatan/approval-suksesor",
               label: "Approval Suksesor",
               icon: "fas fa-user-check",
+              badge: penempatanCounts.approval_suksesor,
             },
             {
               path: "/penempatan/penetapan-talenta",
               label: "Penetapan Talenta",
               icon: "fas fa-user-tag",
+              badge: penempatanCounts.penetapan_talenta,
             }
           ]
         },
@@ -468,6 +492,11 @@ const Sidebar = () => {
                               <span className="ml-3 flex-1 text-left">
                                 {item.label}
                               </span>
+                              {item.badge > 0 && (
+                                <span className="mr-2 inline-flex min-w-[22px] h-[22px] items-center justify-center rounded-full px-1 text-xs font-bold bg-red-600 text-white">
+                                  {item.badge > 99 ? "99+" : item.badge}
+                                </span>
+                              )}
                               <i
                                 className={`fas fa-chevron-right text-teal-500 group-hover:text-white transition-all duration-300 ${item.isOpen ? "rotate-90" : ""
                                   }`}
@@ -501,7 +530,12 @@ const Sidebar = () => {
                                         <i
                                           className={`${child.icon} flex-shrink-0 group-hover:scale-110 transition-transform ${isActive ? "text-white" : "text-teal-500"} group-hover:text-white`}
                                         ></i>
-                                        <span className="ml-3">{child.label}</span>
+                                        <span className="ml-3 flex-1">{child.label}</span>
+                                        {child.badge > 0 && (
+                                          <span className="ml-2 inline-flex min-w-[22px] h-[22px] items-center justify-center rounded-full px-1 text-xs font-bold bg-red-600 text-white">
+                                            {child.badge > 99 ? "99+" : child.badge}
+                                          </span>
+                                        )}
                                       </div>
                                     </NavLink>
                                   );
@@ -521,6 +555,11 @@ const Sidebar = () => {
                               <i
                                 className={`${item.icon} text-xl flex-shrink-0 transition-transform text-teal-500 group-hover:text-white`}
                               ></i>
+                              {item.badge > 0 && (
+                                <span className="absolute -right-1 -top-1 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white">
+                                  {item.badge > 99 ? "99+" : item.badge}
+                                </span>
+                              )}
                               {/* Tooltip */}
                               <span className="absolute left-full ml-2 px-2 py-1 bg-gray-800 text-white text-xs rounded whitespace-nowrap opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-200 z-50">
                                 {item.label}

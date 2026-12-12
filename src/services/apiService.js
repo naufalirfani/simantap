@@ -1604,6 +1604,9 @@ export const createPengajuanPenilaian = async ({
   pegawai_id,
   subindikator_id,
   instrumen_id,
+  sertifikasi_id,
+  sertifikasi_data,
+  bukti_dukung,
   tanggal_sk,
   masa_berlaku_mulai,
   masa_berlaku_selesai,
@@ -1615,9 +1618,26 @@ export const createPengajuanPenilaian = async ({
     const formData = new FormData();
     formData.append("pegawai_id", pegawai_id);
     formData.append("subindikator_id", subindikator_id);
-    formData.append("instrumen_id", instrumen_id);
+    if (instrumen_id) {
+      formData.append("instrumen_id", instrumen_id);
+    }
+    if (sertifikasi_id) {
+      formData.append("sertifikasi_id", sertifikasi_id);
+    }
+    if (sertifikasi_data && typeof sertifikasi_data === "object") {
+      Object.entries(sertifikasi_data).forEach(([key, val]) => {
+        if (val !== null && val !== undefined && typeof val !== "object") {
+          formData.append(`sertifikasi_data[${key}]`, String(val));
+        }
+      });
+    }
+    if (bukti_dukung) {
+      formData.append("bukti_dukung", bukti_dukung);
+    }
     formData.append("status", "Diajukan");
-    formData.append("tanggal_sk", tanggal_sk);
+    if (tanggal_sk) {
+      formData.append("tanggal_sk", tanggal_sk);
+    }
     if (masa_berlaku_mulai) {
       formData.append("masa_berlaku_mulai", masa_berlaku_mulai);
     }
@@ -1627,11 +1647,11 @@ export const createPengajuanPenilaian = async ({
     if (institusi_penyelenggara) {
       formData.append("institusi_penyelenggara", institusi_penyelenggara);
     }
-    
+
     if (file) {
       formData.append("file", file);
     }
-    
+
     if (catatan) {
       formData.append("catatan", catatan);
     }
@@ -1653,11 +1673,12 @@ export const createPengajuanPenilaian = async ({
 
     const result = await response.json().catch(() => null);
     if (!response.ok) {
-      const statusValidationMessage = result?.errors?.status?.[0];
+      const firstError =
+        result?.errors?.status?.[0] ||
+        result?.errors?.sertifikasi_id?.[0] ||
+        (result?.errors ? Object.values(result.errors).flat()[0] : null);
       throw new Error(
-        statusValidationMessage ||
-          result?.message ||
-          "Gagal mengajukan penilaian",
+        firstError || result?.message || "Gagal mengajukan penilaian",
       );
     }
 
@@ -2423,3 +2444,61 @@ export const fetchAllPenilaianLogs = async ({
     method: "GET",
   });
 };
+
+/**
+ * Rencana Suksesi & Penempatan Talenta Pipeline APIs
+ */
+export const fetchPenempatanCounts = async () =>
+  konselorRequest("/api/rencana-suksesi/counts", { method: "GET" });
+
+export const fetchRencanaSuksesiList = async ({
+  status = "",
+  stage = "",
+  peta_jabatan_id = "",
+  q = "",
+} = {}) => {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (stage) params.set("stage", stage);
+  if (peta_jabatan_id) params.set("peta_jabatan_id", peta_jabatan_id);
+  if (q) params.set("q", q);
+  const qs = params.toString();
+  return konselorRequest(`/api/rencana-suksesi${qs ? `?${qs}` : ""}`, {
+    method: "GET",
+  });
+};
+
+export const submitRencanaSuksesi = async (payload) =>
+  konselorRequest("/api/rencana-suksesi", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const forwardRencanaSuksesi = async (id, payload) =>
+  konselorRequest(`/api/rencana-suksesi/${id}/forward`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const approveRencanaSuksesi = async (id, payload) =>
+  konselorRequest(`/api/rencana-suksesi/${id}/approve`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const rejectRencanaSuksesi = async (id, payload) =>
+  konselorRequest(`/api/rencana-suksesi/${id}/reject`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const tetapkanRencanaSuksesi = async (id, payload) =>
+  konselorRequest(`/api/rencana-suksesi/${id}/tetapkan`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const deleteRencanaSuksesi = async (id) =>
+  konselorRequest(`/api/rencana-suksesi/${id}`, {
+    method: "DELETE",
+  });

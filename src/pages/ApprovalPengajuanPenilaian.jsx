@@ -158,7 +158,9 @@ const ApprovalPengajuanPenilaian = () => {
                 " (Skor: " +
                 item?.instrumen?.skor +
                 ")"
-              : "-"}
+              : item?.sertifikasi_data?.namaSertifikasi
+                ? `Otomatis — ${item.sertifikasi_data.namaSertifikasi}`
+                : "-"}
           </span>
         ),
       },

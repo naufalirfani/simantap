@@ -82,3 +82,66 @@ body {
   max-height: calc(100vh - 2rem);
   resize: both;
 }
+
+/* Si MANTA Assistant Animations */
+@keyframes mantaFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes mantaPanelIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes mantaMsgIn {
+  0% {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes mantaRing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.65;
+  }
+  70% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.22);
+    opacity: 0;
+  }
+}
+
+.animate-manta-float {
+  animation: mantaFloat 3.2s ease-in-out infinite;
+}
+
+.animate-manta-panel {
+  animation: mantaPanelIn 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-manta-msg {
+  animation: mantaMsgIn 0.22s ease-out forwards;
+}
+
+.animate-manta-ring {
+  animation: mantaRing 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+}

@@ -12,6 +12,7 @@ import PengajuanPenilaianModal from "../components/PengajuanPenilaianModal";
 import PengajuanPenilaianHistory from "../components/PengajuanPenilaianHistory";
 import KonselingPegawaiSection from "../components/KonselingPegawaiSection";
 import PegawaiKotakLogSection from "../components/PegawaiKotakLogSection";
+import DetailPegawaiAssistant from "../components/DetailPegawaiAssistant";
 import {
   fetchPegawaiByNip,
   fetchIndikators,
@@ -21,6 +22,7 @@ import {
   fetchSyncPenilaianStatus,
   downloadLampiranAsesmenById,
   checkPortalPegawaiAccess,
+  fetchPengajuanPenilaianList,
 } from "../services/apiService";
 import {
   loadKotakConfig,
@@ -82,6 +84,8 @@ const DetailPegawai = () => {
   const [isSyncingPenilaian, setIsSyncingPenilaian] = useState(false);
   const [showPengajuanPotensialModal, setShowPengajuanPotensialModal] =
     useState(false);
+  const [sertifikasiPrefill, setSertifikasiPrefill] = useState(null);
+  const [pengajuanSertifikasiList, setPengajuanSertifikasiList] = useState([]);
   const [showPengajuanKinerjaModal, setShowPengajuanKinerjaModal] =
     useState(false);
   const [showInstrumenModal, setShowInstrumenModal] = useState(false);
@@ -90,10 +94,54 @@ const DetailPegawai = () => {
   const [pengajuanRefreshTrigger, setPengajuanRefreshTrigger] = useState(0);
   const [showTutorial, setShowTutorial] = useState(false);
   const [tutorialStep, setTutorialStep] = useState(0);
+  const [tutorialMode, setTutorialMode] = useState("penilaian"); // 'penilaian' | 'konsultasi'
   const pengajuanButtonRef = useRef(null);
   const pengajuanModalRef = useRef(null);
   const pengajuanHistoryRef = useRef(null);
   const syncButtonRef = useRef(null);
+  const profilSectionRef = useRef(null);
+  const kompetensiSectionRef = useRef(null);
+  const konselingSectionRef = useRef(null);
+  const konsultasiButtonRef = useRef(null);
+  const konsultasiModalRef = useRef(null);
+  const riwayatSectionRef = useRef(null);
+
+  const handleAssistantScrollToSection = (sectionKey) => {
+    const refMap = {
+      profil: profilSectionRef,
+      sync: syncButtonRef,
+      kompetensi: kompetensiSectionRef,
+      pengajuan: pengajuanButtonRef,
+      konseling: konselingSectionRef,
+      riwayat: riwayatSectionRef,
+    };
+    const targetRef = refMap[sectionKey];
+    if (sectionKey === "riwayat") {
+      setActiveRiwayatTab("kotak_talenta");
+    }
+    targetRef?.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  // Load pengajuan sertifikasi status for RiwayatSertifikasiPanel badges
+  useEffect(() => {
+    const loadPengajuanSertifikasi = async () => {
+      if (!pegawaiData?.id) {
+        setPengajuanSertifikasiList([]);
+        return;
+      }
+      try {
+        const res = await fetchPengajuanPenilaianList({
+          pegawai_id: pegawaiData.id,
+          with_pagination: false,
+        });
+        const list = Array.isArray(res?.data) ? res.data : [];
+        setPengajuanSertifikasiList(list);
+      } catch (err) {
+        console.error("Failed to load pengajuan sertifikasi list:", err);
+      }
+    };
+    loadPengajuanSertifikasi();
+  }, [pegawaiData?.id, pengajuanRefreshTrigger]);
 
   const tutorialSteps = useMemo(
     () => [
@@ -105,7 +153,7 @@ const DetailPegawai = () => {
             atau Kinerja untuk membuka form pengajuan.
           </>
         ),
-        note: "Hanya dapat mengajukan penilaian Penugasan Dalam Jabatan Nondefinitif dan Penugasan dalam Tim Kerja",
+        note: "Dapat mengajukan penilaian Penugasan Dalam Jabatan Nondefinitif, Penugasan dalam Tim Kerja, Penghargaan atas Capaian Kinerja, dan Sertifikasi (Diklat Kepemimpinan/Keahlian/Penjenjangan). Khusus Sertifikasi harus diajukan secara mandiri.",
         targetRef: pengajuanButtonRef,
       },
       {
@@ -353,8 +401,58 @@ const DetailPegawai = () => {
     setTutorialStep((prev) => Math.max(prev - 1, 0));
   };
 
+  const konsultasiTutorialSteps = useMemo(
+    () => [
+      {
+        title: "Mulai dari tombol Ajukan Konsultasi",
+        description: (
+          <>
+            Klik tombol <strong>Ajukan Konsultasi</strong> pada bagian Profil
+            Pegawai, Penilaian Kompetensi dan Potensi, atau bagian Konsultasi
+            Manajemen Talenta untuk membuka form pengajuan.
+          </>
+        ),
+        note: "Setiap pegawai hanya dapat memiliki 1 pengajuan konsultasi yang aktif hingga sesi selesai atau ditolak.",
+        targetRef: konsultasiButtonRef,
+      },
+      {
+        title: "Pilih jadwal, isi keperluan, dan tulis pertanyaan",
+        description: (
+          <>
+            Pilih <strong>konselor unit kerja</strong> Anda, tentukan{" "}
+            <strong>tanggal &amp; slot waktu</strong> yang tersedia, isi{" "}
+            <strong>keperluan konsultasi</strong>, serta tambahkan{" "}
+            <strong>pertanyaan</strong> yang ingin dijawab konselor, lalu klik{" "}
+            <strong>Kirim Pengajuan</strong>.
+          </>
+        ),
+        note: "Slot waktu yang tampil otomatis menyesuaikan jadwal ketersediaan mingguan dan tanggal pengecualian konselor.",
+        targetRef: konsultasiModalRef,
+      },
+      {
+        title: "Pantau status, jawaban, dan rekaman konsultasi",
+        description: (
+          <>
+            Lihat status pengajuan (<strong>Diajukan</strong>,{" "}
+            <strong>Diterima</strong>, <strong>Selesai</strong>, atau{" "}
+            <strong>Ditolak</strong>), baca jawaban tertulis konselor, serta
+            putar atau buka <strong>rekaman hasil konsultasi</strong> di bagian ini.
+          </>
+        ),
+        note: "Selama status masih Diajukan, Anda masih dapat menghapus pengajuan melalui tombol Hapus Pengajuan.",
+        targetRef: konselingSectionRef,
+      },
+    ],
+    [],
+  );
+
+  const activeTutorialSteps =
+    tutorialMode === "konsultasi" ? konsultasiTutorialSteps : tutorialSteps;
+
   const handleNextTutorial = () => {
-    setTutorialStep((prev) => Math.min(prev + 1, tutorialSteps.length - 1));
+    setTutorialStep((prev) =>
+      Math.min(prev + 1, activeTutorialSteps.length - 1),
+    );
   };
 
   useEffect(() => {
@@ -363,13 +461,13 @@ const DetailPegawai = () => {
       return;
     }
 
-    if (tutorialStep === 1) {
+    if (tutorialMode === "penilaian" && tutorialStep === 1) {
       setShowPengajuanPotensialModal(true);
       return;
     }
 
     setShowPengajuanPotensialModal(false);
-  }, [showTutorial, tutorialStep]);
+  }, [showTutorial, tutorialStep, tutorialMode]);
 
   const fetchDetailPegawai = async () => {
     try {
@@ -1570,7 +1668,7 @@ const DetailPegawai = () => {
           </IconButton>
         </div> */}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+      <div ref={profilSectionRef} className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="md:col-span-2">
           {/* Profile Section */}
           <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden h-full">
@@ -2051,7 +2149,7 @@ const DetailPegawai = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+      <div ref={kompetensiSectionRef} className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
         {/* Competency Radar Chart with Tabs */}
         <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md p-6 h-full">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -2436,14 +2534,14 @@ const DetailPegawai = () => {
                           role="button"
                           tabIndex={0}
                           title={`Lihat instrumen ${ind.name}`}
-                          className="inline-flex items-center text-xs sm:text-sm font-medium text-teal-700 dark:text-teal-300 hover:text-teal-900 dark:hover:text-teal-100 bg-teal-100/70 dark:bg-teal-900/40 hover:bg-teal-200/70 dark:hover:bg-teal-900/60 px-2 py-1 rounded transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center text-sm font-medium text-teal-700 dark:text-teal-300 hover:text-teal-900 dark:hover:text-teal-100 bg-teal-100/70 dark:bg-teal-900/40 hover:bg-teal-200/70 dark:hover:bg-teal-900/60 px-2 py-1 rounded transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          <i className="fas fa-clipboard-list mr-1.5 text-xs"></i>
+                          <i className="fas fa-clipboard-list mr-1.5 text-sm"></i>
                           <span>Lihat Instrumen</span>
                         </span>
                         <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
                           {ind.bobot !== undefined && ind.bobot !== null && (
-                            <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                            <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                               Bobot: {ind.bobot}%
                             </span>
                           )}
@@ -2489,15 +2587,15 @@ const DetailPegawai = () => {
                                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 p-2 sm:p-1.5 rounded bg-white/60 dark:bg-gray-800/40 sm:bg-transparent border border-teal-100/60 dark:border-teal-900/30 sm:border-0"
                               >
                                 <div className="flex flex-col min-w-0 flex-1">
-                                  <div className="text-xs sm:text-sm md:text-md text-gray-700 dark:text-gray-300 font-medium sm:font-normal break-words leading-snug">
+                                  <div className="text-sm md:text-md text-gray-700 dark:text-gray-300 font-medium sm:font-normal break-words leading-snug">
                                     {s.subindikator}
                                   </div>
-                                  <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                                  <div className="text-sm text-gray-500 dark:text-gray-400">
                                     Bobot: {s.bobot ?? "-"}%
                                   </div>
                                 </div>
                                 <div className="flex items-center justify-between sm:justify-end gap-3 text-right pt-1 sm:pt-0 border-t sm:border-t-0 border-dashed border-teal-100 dark:border-teal-900/30 flex-shrink-0">
-                                  <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1.5">
+                                  <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1.5">
                                     <span>
                                       Nilai:{" "}
                                       {val.nilai !== null
@@ -2511,11 +2609,11 @@ const DetailPegawai = () => {
                                     {hasInstrumens && (
                                       <div className="group relative inline-block">
                                         <i
-                                          className="fas fa-info-circle cursor-help text-xs sm:text-sm"
+                                          className="fas fa-info-circle cursor-help text-sm"
                                           style={{ color: PRIMARY_COLORS.teal }}
                                         ></i>
                                         <div
-                                          className={`invisible group-hover:visible absolute right-0 ${isFirstSub ? "top-full mt-2" : "bottom-full mb-2"} w-72 sm:w-80 md:w-96 max-w-[calc(100vw-2.5rem)] p-2.5 bg-white dark:bg-gray-100 text-gray-800 dark:text-gray-900 text-xs sm:text-sm text-left rounded-lg shadow-xl border border-gray-200 z-50 break-words pointer-events-none`}
+                                          className={`invisible group-hover:visible absolute right-0 ${isFirstSub ? "top-full mt-2" : "bottom-full mb-2"} w-72 sm:w-80 md:w-96 max-w-[calc(100vw-2.5rem)] p-2.5 bg-white dark:bg-gray-100 text-gray-800 dark:text-gray-900 text-sm text-left rounded-lg shadow-xl border border-gray-200 z-50 break-words pointer-events-none`}
                                         >
                                           {subInstrumens.map((inst) => (
                                             <div key={inst.id} className="py-0.5">
@@ -2643,14 +2741,14 @@ const DetailPegawai = () => {
                           role="button"
                           tabIndex={0}
                           title={`Lihat instrumen ${ind.name}`}
-                          className="inline-flex items-center text-xs sm:text-sm font-medium text-[#3085d6] dark:text-blue-200 hover:text-[#2075c6] dark:hover:text-blue-100 bg-blue-50 dark:bg-blue-900 hover:bg-blue-100 dark:hover:bg-blue-800 px-2 py-1 rounded transition-colors whitespace-nowrap cursor-pointer"
+                          className="inline-flex items-center text-sm font-medium text-[#3085d6] dark:text-blue-200 hover:text-[#2075c6] dark:hover:text-blue-100 bg-blue-50 dark:bg-blue-900 hover:bg-blue-100 dark:hover:bg-blue-800 px-2 py-1 rounded transition-colors whitespace-nowrap cursor-pointer"
                         >
-                          <i className="fas fa-clipboard-list mr-1.5 text-xs"></i>
+                          <i className="fas fa-clipboard-list mr-1.5 text-sm"></i>
                           <span>Lihat Instrumen</span>
                         </span>
                         <div className="flex items-center gap-2.5 sm:gap-3 flex-shrink-0">
                           {ind.bobot !== undefined && ind.bobot !== null && (
-                            <span className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                            <span className="text-sm text-gray-500 dark:text-gray-400 whitespace-nowrap">
                               Bobot: {ind.bobot}%
                             </span>
                           )}
@@ -2691,15 +2789,15 @@ const DetailPegawai = () => {
                                 className="flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 sm:gap-4 p-2 sm:p-1.5 rounded bg-white/60 dark:bg-gray-800/40 sm:bg-transparent border border-blue-100/60 dark:border-blue-900/30 sm:border-0"
                               >
                                 <div className="flex flex-col min-w-0 flex-1">
-                                  <div className="text-xs sm:text-sm md:text-md text-gray-700 dark:text-gray-300 font-medium sm:font-normal break-words leading-snug">
+                                  <div className="text-sm md:text-md text-gray-700 dark:text-gray-300 font-medium sm:font-normal break-words leading-snug">
                                     {s.subindikator}
                                   </div>
-                                  <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400">
+                                  <div className="text-sm text-gray-500 dark:text-gray-400">
                                     Bobot: {s.bobot ?? "-"}%
                                   </div>
                                 </div>
                                 <div className="flex items-center justify-between sm:justify-end gap-3 text-right pt-1 sm:pt-0 border-t sm:border-t-0 border-dashed border-blue-100 dark:border-blue-900/30 flex-shrink-0">
-                                  <div className="text-xs sm:text-sm text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1.5">
+                                  <div className="text-sm text-gray-500 dark:text-gray-400 flex items-center justify-end gap-1.5">
                                     <span>
                                       Nilai:{" "}
                                       {val.nilai !== null
@@ -2712,9 +2810,9 @@ const DetailPegawai = () => {
                                     </span>
                                     {hasInstrumens && (
                                       <div className="group relative inline-block">
-                                        <i className="fas fa-info-circle cursor-help text-[#3085d6] text-xs sm:text-sm"></i>
+                                        <i className="fas fa-info-circle cursor-help text-[#3085d6] text-sm"></i>
                                         <div
-                                          className={`invisible text-xs sm:text-sm text-left group-hover:visible absolute right-0 ${isFirstSub ? "top-full mt-2" : "bottom-full mb-2"} w-72 sm:w-80 md:w-96 max-w-[calc(100vw-2.5rem)] p-2.5 bg-white dark:bg-gray-100 text-gray-800 dark:text-gray-900 rounded-lg shadow-xl border border-gray-200 z-50 break-words pointer-events-none`}
+                                          className={`invisible text-sm text-left group-hover:visible absolute right-0 ${isFirstSub ? "top-full mt-2" : "bottom-full mb-2"} w-72 sm:w-80 md:w-96 max-w-[calc(100vw-2.5rem)] p-2.5 bg-white dark:bg-gray-100 text-gray-800 dark:text-gray-900 rounded-lg shadow-xl border border-gray-200 z-50 break-words pointer-events-none`}
                                         >
                                           {subInstrumens.map((inst) => (
                                             <div key={inst.id} className="py-0.5">
@@ -2795,22 +2893,37 @@ const DetailPegawai = () => {
 
       {/* Konsultasi Manajemen Talenta */}
       {pegawaiData && !isCounselorViewingClient && (
-        <KonselingPegawaiSection
-          pegawaiId={pegawaiData.id}
-          canSubmit={!isAdmin || String(user?.nip) === String(nip)}
-          openModalTrigger={openKonsultasiTrigger}
-        />
+        <div ref={konselingSectionRef}>
+          <KonselingPegawaiSection
+            pegawaiId={pegawaiData.id}
+            canSubmit={!isAdmin || String(user?.nip) === String(nip)}
+            openModalTrigger={openKonsultasiTrigger}
+            tutorialOpenModal={
+              showTutorial &&
+              tutorialMode === "konsultasi" &&
+              tutorialStep === 1
+            }
+            tutorialButtonRef={konsultasiButtonRef}
+            tutorialModalRef={konsultasiModalRef}
+          />
+        </div>
       )}
 
       {/* Pengajuan Penilaian Modals */}
       <PengajuanPenilaianModal
         isOpen={showPengajuanPotensialModal}
-        onClose={() => setShowPengajuanPotensialModal(false)}
+        onClose={() => {
+          setShowPengajuanPotensialModal(false);
+          setSertifikasiPrefill(null);
+        }}
         pegawaiId={pegawaiData?.id}
         tipeNilai="potensial"
+        prefillData={sertifikasiPrefill}
+        riwayatSertifikasi={pegawaiData?.riwayat_sertifikasi || []}
         tutorialHighlightRef={pengajuanModalRef}
         onSubmitSuccess={() => {
           setShowPengajuanPotensialModal(false);
+          setSertifikasiPrefill(null);
           setPengajuanRefreshTrigger((prev) => prev + 1);
         }}
       />
@@ -2820,6 +2933,7 @@ const DetailPegawai = () => {
         onClose={() => setShowPengajuanKinerjaModal(false)}
         pegawaiId={pegawaiData?.id}
         tipeNilai="kinerja"
+        riwayatSertifikasi={pegawaiData?.riwayat_sertifikasi || []}
         onSubmitSuccess={() => {
           setShowPengajuanKinerjaModal(false);
           setPengajuanRefreshTrigger((prev) => prev + 1);
@@ -2835,8 +2949,9 @@ const DetailPegawai = () => {
 
       <DetailPegawaiTutorial
         isOpen={showTutorial}
-        steps={tutorialSteps}
+        steps={activeTutorialSteps}
         currentStep={tutorialStep}
+        skipNotice={tutorialMode === "konsultasi"}
         onPrevious={handlePreviousTutorial}
         onNext={handleNextTutorial}
         onIgnore={handleIgnoreTutorial}
@@ -2844,7 +2959,7 @@ const DetailPegawai = () => {
       />
 
       {/* Riwayat Pegawai */}
-      <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
+      <div ref={riwayatSectionRef} className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden">
         {/* Header */}
         <div
           className="px-6 py-4"
@@ -2877,6 +2992,7 @@ const DetailPegawai = () => {
               icon: "certificate",
             },
             { key: "pendidikan", label: "Pendidikan", icon: "university" },
+            { key: "hukdis", label: "Hukuman Disiplin", icon: "gavel" },
             { key: "penghargaan", label: "Penghargaan", icon: "trophy" },
             { key: "umpan_balik", label: "Riwayat Umpan Balik 360", icon: "comments" },
             { key: "kotak_talenta", label: "Kotak Talenta", icon: "th-large" },
@@ -2937,12 +3053,39 @@ const DetailPegawai = () => {
               {activeRiwayatTab === "sertifikasi" && (
                 <RiwayatSertifikasiPanel
                   data={pegawaiData?.riwayat_sertifikasi}
+                  pengajuanList={pengajuanSertifikasiList}
                   formatDateIndo={formatDateIndo}
+                  canAjukan={!isAdmin || String(user?.nip) === String(nip)}
+                  onAjukanSertifikasi={(item) => {
+                    const toInputDate = (dmy) => {
+                      if (!dmy || typeof dmy !== "string") return "";
+                      const parts = dmy.trim().split("-");
+                      if (parts.length === 3 && parts[0].length === 2 && parts[2].length === 4) {
+                        return `${parts[2]}-${parts[1]}-${parts[0]}`;
+                      }
+                      return dmy;
+                    };
+                    if (item) {
+                      setSertifikasiPrefill({
+                        subindikatorKeyword: "diklat kepemimpinan",
+                        sertifikasiItem: item,
+                      });
+                    } else {
+                      setSertifikasiPrefill({ subindikatorKeyword: "diklat kepemimpinan" });
+                    }
+                    setShowPengajuanPotensialModal(true);
+                  }}
                 />
               )}
               {activeRiwayatTab === "pendidikan" && (
                 <RiwayatPendidikanPanel
                   data={pegawaiData?.riwayat_pendidikan}
+                  formatDateIndo={formatDateIndo}
+                />
+              )}
+              {activeRiwayatTab === "hukdis" && (
+                <RiwayatHukdisPanel
+                  data={pegawaiData?.riwayat_hukdis}
                   formatDateIndo={formatDateIndo}
                 />
               )}
@@ -2963,6 +3106,27 @@ const DetailPegawai = () => {
           )}
         </div>
       </div>
+
+      {/* Floating Assistant: Si MANTA */}
+      {!isCounselorViewingClient && (
+        <DetailPegawaiAssistant
+          pegawaiName={pegawaiData?.nama || user?.nama || user?.name || ""}
+          nilaiPotensial={pegawaiData?.nilai_potensial ?? null}
+          nilaiKinerja={pegawaiData?.nilai_kinerja ?? null}
+          onStartPenilaianTutorial={() => {
+            setTutorialMode("penilaian");
+            setTutorialStep(0);
+            setShowTutorial(true);
+          }}
+          onStartKonsultasiTutorial={() => {
+            setTutorialMode("konsultasi");
+            setTutorialStep(0);
+            setShowTutorial(true);
+          }}
+          onOpenKonsultasi={() => setOpenKonsultasiTrigger((n) => n + 1)}
+          onScrollToSection={handleAssistantScrollToSection}
+        />
+      )}
     </div>
   );
 };
@@ -3811,7 +3975,7 @@ const RiwayatPengembanganPanel = ({ data, formatDateIndo }) => {
               <span className="text-sm font-bold text-teal-500 dark:text-teal-400 leading-none">
                 {item.jumlahJam || 0}
               </span>
-              <span className="text-[9px] text-teal-500 dark:text-teal-400">
+              <span className="text-sm text-teal-500 dark:text-teal-400">
                 JP
               </span>
             </div>
@@ -3820,11 +3984,11 @@ const RiwayatPengembanganPanel = ({ data, formatDateIndo }) => {
                 <h4 className="text-md font-semibold text-gray-900 dark:text-white leading-tight flex-1">
                   {item.namaKursus}
                 </h4>
-                {item.jenisKursusSertifikat && (
+                {(item.jenisDiklat || item.jenisKursusSertifikat) && (
                   <span
-                    className={`text-[10px] font-medium px-1.5 py-0.5 rounded flex-shrink-0 ${jenisColor(item.jenisKursusSertifikat)}`}
+                    className={`text-sm font-medium px-1.5 py-0.5 rounded flex-shrink-0 ${jenisColor(item.jenisDiklat || item.jenisKursusSertifikat)}`}
                   >
-                    {item.jenisKursusSertifikat}
+                    {item.jenisDiklat || item.jenisKursusSertifikat}
                   </span>
                 )}
               </div>
@@ -3970,72 +4134,245 @@ const RiwayatDiklatPanel = ({ data, formatDateIndo }) => {
   );
 };
 
-const RiwayatSertifikasiPanel = ({ data, formatDateIndo }) => {
-  if (!data || data.length === 0)
+const RiwayatSertifikasiPanel = ({
+  data,
+  pengajuanList = [],
+  formatDateIndo,
+  canAjukan = false,
+  onAjukanSertifikasi,
+}) => {
+  const findMatchedPengajuan = (item) => {
+    if (!Array.isArray(pengajuanList) || pengajuanList.length === 0) return null;
+    const itemId = String(item?.id || "");
+    const itemNo = String(item?.noSertifikat || "");
+    const itemNama = String(item?.namaSertifikasi || "");
+
+    const matches = pengajuanList.filter((p) => {
+      const pSertId = String(p?.sertifikasi_id || "");
+      const pDataId = String(p?.sertifikasi_data?.id || "");
+      const pDataNo = String(p?.sertifikasi_data?.noSertifikat || "");
+      return (
+        (itemId && (pSertId === itemId || pDataId === itemId)) ||
+        (itemNo && (pSertId === itemNo || pDataNo === itemNo)) ||
+        (itemNama && pSertId === itemNama)
+      );
+    });
+
+    if (matches.length === 0) return null;
+    // Prefer Diterima -> Diajukan -> Ditolak (latest)
     return (
-      <EmptyState
-        icon="certificate"
-        message="Tidak ada data riwayat sertifikasi"
-      />
+      matches.find((m) => (m.status || "").toLowerCase() === "diterima") ||
+      matches.find((m) => (m.status || "").toLowerCase() === "diajukan") ||
+      matches[0]
     );
+  };
 
   return (
     <div className="space-y-4">
-      {data.map((item) => (
+      {/* Petunjuk pengajuan sertifikasi mandiri */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-sm text-amber-800 dark:border-amber-800/60 dark:bg-amber-900/20 dark:text-amber-200">
+        <div className="flex items-start gap-2.5">
+          <i className="fas fa-circle-info mt-0.5 text-amber-600 dark:text-amber-400" />
+          <div>
+            <p className="font-semibold">Petunjuk Pengajuan Sertifikasi</p>
+            <p className="text-sm opacity-90 mt-0.5">
+              Data sertifikasi yang ditarik dari sistem tidak otomatis dihitung ke dalam nilai penilaian. Agar sertifikasi masuk ke perhitungan nilai, silakan ajukan sertifikasi secara mandiri dan tunggu persetujuan (approval) Admin.
+            </p>
+          </div>
+        </div>
+        {canAjukan && onAjukanSertifikasi && (
+          <button
+            type="button"
+            onClick={() => onAjukanSertifikasi(null)}
+            className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-white bg-amber-600 hover:bg-amber-700 transition-colors cursor-pointer"
+          >
+            <i className="fas fa-paper-plane"></i>
+            <span>Ajukan Sertifikasi</span>
+          </button>
+        )}
+      </div>
+
+      {!data || data.length === 0 ? (
+        <EmptyState
+          icon="certificate"
+          message="Tidak ada data riwayat sertifikasi"
+        />
+      ) : (
+        data.map((item, idx) => {
+          const matchedPengajuan = findMatchedPengajuan(item);
+          const statusLower = (matchedPengajuan?.status || "").toLowerCase();
+          const isDiterima = statusLower === "diterima";
+          const isDiajukan = statusLower === "diajukan";
+          const isDitolak = statusLower === "ditolak";
+
+          return (
+            <div
+              key={item.id || idx}
+              className={`rounded-xl p-5 border hover:shadow-md transition-shadow ${
+                isDiterima
+                  ? "bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/15 dark:to-emerald-900/10 border-teal-300 dark:border-teal-700"
+                  : "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/10 dark:to-orange-900/10 border-amber-100 dark:border-amber-900/30"
+              }`}
+            >
+              <div className="flex flex-wrap gap-3 mb-3 items-start">
+                <div
+                  className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
+                    isDiterima
+                      ? "bg-teal-100 dark:bg-teal-900/40"
+                      : "bg-amber-100 dark:bg-amber-900/40"
+                  }`}
+                >
+                  <i
+                    className={`fas fa-certificate ${
+                      isDiterima
+                        ? "text-teal-600 dark:text-teal-400"
+                        : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  ></i>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h4 className="text-md font-semibold text-gray-900 dark:text-white leading-tight">
+                      {item.namaSertifikasi}
+                    </h4>
+                    {isDiterima && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700">
+                        <i className="fas fa-check-circle"></i>
+                        Digunakan dalam Penilaian
+                      </span>
+                    )}
+                    {isDiajukan && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-700">
+                        <i className="fas fa-clock"></i>
+                        Menunggu Approval Admin
+                      </span>
+                    )}
+                    {isDitolak && (
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/50 dark:text-red-200 dark:border-red-700">
+                        <i className="fas fa-times-circle"></i>
+                        Pengajuan Ditolak
+                      </span>
+                    )}
+                  </div>
+                  <span
+                    className={`text-sm ${
+                      isDiterima
+                        ? "text-teal-600 dark:text-teal-400"
+                        : "text-amber-600 dark:text-amber-400"
+                    }`}
+                  >
+                    {item.jenisSertifikasiNama}
+                  </span>
+                </div>
+                {canAjukan && onAjukanSertifikasi && !isDiterima && !isDiajukan && (
+                  <button
+                    type="button"
+                    onClick={() => onAjukanSertifikasi(item)}
+                    className="flex-shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold text-amber-700 bg-amber-100 hover:bg-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:hover:bg-amber-900/60 border border-amber-200 dark:border-amber-800 transition-colors cursor-pointer"
+                    title="Ajukan sertifikasi ini agar dihitung ke dalam penilaian"
+                  >
+                    <i className="fas fa-paper-plane"></i>
+                    <span>{isDitolak ? "Ajukan Ulang" : "Ajukan ke Penilaian"}</span>
+                  </button>
+                )}
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-gray-600 dark:text-gray-400">
+                {item.lembagaSertifikasiNama && (
+                  <span>
+                    <i className="fas fa-landmark mr-1 opacity-60"></i>
+                    {item.lembagaSertifikasiNama}
+                  </span>
+                )}
+                {item.noSertifikat && (
+                  <span>
+                    <i className="fas fa-hashtag mr-1 opacity-60"></i>No:{" "}
+                    {item.noSertifikat}
+                  </span>
+                )}
+                {item.tanggalSertifikat && (
+                  <span>
+                    <i className="fas fa-calendar-check mr-1 opacity-60"></i>
+                    {formatDateIndo(item.tanggalSertifikat)}
+                  </span>
+                )}
+                {item.masaBerlakuSertMulai && (
+                  <span>
+                    <i className="fas fa-hourglass-half mr-1 opacity-60"></i>
+                    Berlaku: {formatDateIndo(item.masaBerlakuSertMulai)}
+                    {item.masaBerlakuSertSelesai
+                      ? ` s/d ${formatDateIndo(item.masaBerlakuSertSelesai)}`
+                      : ""}
+                  </span>
+                )}
+              </div>
+              {item.rumpunJabatanNama && (
+                <div className="mt-3 pt-3 border-t border-amber-100 dark:border-amber-900/30">
+                  <span className="text-sm text-gray-500 dark:text-gray-400">
+                    <i className="fas fa-tag mr-1 opacity-60"></i>Rumpun:{" "}
+                    {item.rumpunJabatanNama}
+                  </span>
+                </div>
+              )}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+};
+
+const RiwayatHukdisPanel = ({ data, formatDateIndo }) => {
+  if (!data || data.length === 0) {
+    return (
+      <div className="flex items-center gap-3 rounded-xl border border-teal-200 bg-teal-50/70 px-5 py-4 text-teal-700 dark:border-teal-800/50 dark:bg-teal-900/20 dark:text-teal-300">
+        <i className="fas fa-shield-check text-xl"></i>
+        <div>
+          <p className="font-semibold text-sm sm:text-base">Tidak Ada Riwayat Hukuman Disiplin</p>
+          <p className="text-sm opacity-80">Pegawai tidak memiliki catatan hukuman disiplin yang tercatat.</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {data.map((item, idx) => (
         <div
-          key={item.id}
-          className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/10 dark:to-orange-900/10 rounded-xl p-5 border border-amber-100 dark:border-amber-900/30 hover:shadow-md transition-shadow"
+          key={item.id || idx}
+          className="bg-red-50/60 dark:bg-red-900/10 rounded-xl p-5 border border-red-200 dark:border-red-900/40"
         >
-          <div className="flex gap-3 mb-3">
-            <div className="flex-shrink-0 w-10 h-10 bg-amber-100 dark:bg-amber-900/40 rounded-full flex items-center justify-center">
-              <i className="fas fa-certificate text-amber-600 dark:text-amber-400"></i>
+          <div className="flex items-start gap-3">
+            <div className="flex-shrink-0 w-10 h-10 bg-red-100 dark:bg-red-900/40 rounded-full flex items-center justify-center">
+              <i className="fas fa-gavel text-red-600 dark:text-red-400"></i>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-md font-semibold text-gray-900 dark:text-white leading-tight">
-                {item.namaSertifikasi}
+              <h4 className="text-md font-semibold text-gray-900 dark:text-white">
+                {item.jenisHukumanNama || item.jenisHukuman || "Hukuman Disiplin"}
               </h4>
-              <span className="text-sm text-amber-600 dark:text-amber-400">
-                {item.jenisSertifikasiNama}
-              </span>
+              {item.jenisTingkatHukumanNama && (
+                <span className="inline-block mt-1 text-sm font-medium px-2 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
+                  Tingkat: {item.jenisTingkatHukumanNama}
+                </span>
+              )}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 mt-2 text-sm text-gray-600 dark:text-gray-400">
+                {item.skNomor && (
+                  <span>
+                    <i className="fas fa-file-alt mr-1 opacity-60"></i>SK: {item.skNomor}
+                  </span>
+                )}
+                {item.hukumanTanggal && (
+                  <span>
+                    <i className="fas fa-calendar mr-1 opacity-60"></i>Mulai: {formatDateIndo(item.hukumanTanggal)}
+                  </span>
+                )}
+                {item.akhirHukumTanggal && (
+                  <span>
+                    <i className="fas fa-calendar-times mr-1 opacity-60"></i>Selesai: {formatDateIndo(item.akhirHukumTanggal)}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5 text-sm text-gray-600 dark:text-gray-400">
-            {item.lembagaSertifikasiNama && (
-              <span>
-                <i className="fas fa-landmark mr-1 opacity-60"></i>
-                {item.lembagaSertifikasiNama}
-              </span>
-            )}
-            {item.noSertifikat && (
-              <span>
-                <i className="fas fa-hashtag mr-1 opacity-60"></i>No:{" "}
-                {item.noSertifikat}
-              </span>
-            )}
-            {item.tanggalSertifikat && (
-              <span>
-                <i className="fas fa-calendar-check mr-1 opacity-60"></i>
-                {formatDateIndo(item.tanggalSertifikat)}
-              </span>
-            )}
-            {item.masaBerlakuSertMulai && (
-              <span>
-                <i className="fas fa-hourglass-half mr-1 opacity-60"></i>
-                Berlaku: {formatDateIndo(item.masaBerlakuSertMulai)}
-                {item.masaBerlakuSertSelesai
-                  ? ` s/d ${formatDateIndo(item.masaBerlakuSertSelesai)}`
-                  : ""}
-              </span>
-            )}
-          </div>
-          {item.rumpunJabatanNama && (
-            <div className="mt-3 pt-3 border-t border-amber-100 dark:border-amber-900/30">
-              <span className="text-sm text-gray-500 dark:text-gray-400">
-                <i className="fas fa-tag mr-1 opacity-60"></i>Rumpun:{" "}
-                {item.rumpunJabatanNama}
-              </span>
-            </div>
-          )}
         </div>
       ))}
     </div>
@@ -4397,7 +4734,7 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
             <i className="fas fa-comments text-teal-500"></i>
             Riwayat Umpan Balik 360
           </h3>
-          <p className="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
+          <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Hasil evaluasi 360 derajat per periode penilaian
           </p>
         </div>
@@ -4405,7 +4742,7 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
         {/* Dropdown Filter Periode (Top Right) */}
         <div className="flex items-center gap-2 self-end sm:self-auto">
           <label htmlFor="filter-periode-360" className="text-sm font-medium text-gray-600 dark:text-gray-300 flex items-center gap-1.5 whitespace-nowrap">
-            <i className="fas fa-filter text-teal-500 text-xs"></i> Periode:
+            <i className="fas fa-filter text-teal-500 text-sm"></i> Periode:
           </label>
           <select
             id="filter-periode-360"
@@ -4519,7 +4856,7 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
                       {rVal.jumlah_penilai} / {rVal.target_penilai}
                     </td>
                     <td className="px-4 py-2.5 text-center">
-                      <span className={`px-2 py-0.5 rounded text-[11px] font-semibold ${(rVal.keterangan || "").toLowerCase().includes("lengkap")
+                      <span className={`px-2 py-0.5 rounded text-sm font-semibold ${(rVal.keterangan || "").toLowerCase().includes("lengkap")
                         ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300"
                         : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-400"
                         }`}>
@@ -4575,7 +4912,7 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
                     <div className="text-xl font-black text-teal-600 dark:text-teal-400">
                       {pageAvg.toFixed(2)}
                     </div>
-                    <span className="text-[10px] text-gray-400 dark:text-gray-500 flex items-center justify-end gap-1">
+                    <span className="text-sm text-gray-400 dark:text-gray-500 flex items-center justify-end gap-1">
                       Rata-rata <i className={`fas fa-chevron-down transform transition-transform duration-300 ${isExpanded ? "rotate-180" : ""}`}></i>
                     </span>
                   </div>

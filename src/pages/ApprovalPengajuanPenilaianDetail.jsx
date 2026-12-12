@@ -361,8 +361,42 @@ const ApprovalPengajuanPenilaianDetail = () => {
             </div>
             <div>
               <p className="text-sm text-gray-500">Instrumen</p>
-              <p className="font-semibold text-gray-800">{pengajuan?.instrumen?.instrumen ? pengajuan?.instrumen?.instrumen + " (Skor: " + pengajuan?.instrumen?.skor + ")" : "-"}</p>
+              <p className="font-semibold text-gray-800">
+                {pengajuan?.instrumen?.instrumen
+                  ? pengajuan?.instrumen?.instrumen + " (Skor: " + pengajuan?.instrumen?.skor + ")"
+                  : pengajuan?.sertifikasi_data
+                    ? "Dihitung otomatis saat pengajuan diterima"
+                    : "-"}
+              </p>
             </div>
+            {pengajuan?.sertifikasi_data && (
+              <div className="md:col-span-2 rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-1.5">
+                <p className="text-sm font-semibold text-amber-800">
+                  <i className="fas fa-certificate mr-1.5" />
+                  Sertifikasi yang Diajukan
+                </p>
+                <p className="font-semibold text-gray-900">
+                  {pengajuan.sertifikasi_data.namaSertifikasi || "-"}
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1 text-sm text-gray-700">
+                  {pengajuan.sertifikasi_data.noSertifikat && (
+                    <span>No. Sertifikat: {pengajuan.sertifikasi_data.noSertifikat}</span>
+                  )}
+                  {pengajuan.sertifikasi_data.lembagaSertifikasiNama && (
+                    <span>Lembaga: {pengajuan.sertifikasi_data.lembagaSertifikasiNama}</span>
+                  )}
+                  {pengajuan.sertifikasi_data.tanggalSertifikat && (
+                    <span>Tanggal Sertifikat: {pengajuan.sertifikasi_data.tanggalSertifikat}</span>
+                  )}
+                  {(pengajuan.sertifikasi_data.masaBerlakuSertMulai || pengajuan.sertifikasi_data.masaBerlakuSertSelesai) && (
+                    <span>
+                      Masa Berlaku: {pengajuan.sertifikasi_data.masaBerlakuSertMulai || "-"} s/d{" "}
+                      {pengajuan.sertifikasi_data.masaBerlakuSertSelesai || "-"}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
             <div className="md:col-span-2">
               <p className="text-sm text-gray-500">Catatan Pengusul</p>
               <p className="rounded-xl border border-gray-200 bg-gray-50 p-3 text-gray-700 min-h-[72px]">
@@ -374,13 +408,19 @@ const ApprovalPengajuanPenilaianDetail = () => {
           <div className="border-t border-gray-200 p-5 space-y-4">
             <div className="flex items-center justify-between gap-3">
               <h2 className="text-lg font-semibold text-gray-800">Bukti Dukung</h2>
-              <IconButton onClick={handleDownload} variant="blue" size="md">
-                <i className="fas fa-download mr-2" />
-                Unduh Berkas
-              </IconButton>
+              {pengajuan?.file_size ? (
+                <IconButton onClick={handleDownload} variant="blue" size="md">
+                  <i className="fas fa-download mr-2" />
+                  Unduh Berkas
+                </IconButton>
+              ) : null}
             </div>
 
-            {canPreviewPdf ? (
+            {!pengajuan?.file_size && pengajuan?.sertifikasi_data ? (
+              <div className="rounded-xl border border-gray-200 bg-gray-50 p-4 text-sm text-gray-600">
+                Pengajuan sertifikasi berasal dari data riwayat sertifikasi sistem ({pengajuan?.bukti_dukung || "tanpa lampiran file tambahan"}).
+              </div>
+            ) : canPreviewPdf ? (
               <div className="rounded-xl border border-gray-200 overflow-hidden">
                 {previewLoading ? (
                   <div className="flex h-[640px] items-center justify-center bg-gray-50 text-gray-500">

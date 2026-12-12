@@ -439,7 +439,9 @@ const PengajuanPenilaianHistory = ({
                       <p className="text-gray-900 dark:text-white">
                         {pengajuan.instrumen?.instrumen ||
                           pengajuan.instrumen?.nama ||
-                          "N/A"}
+                          (pengajuan.sertifikasi_data
+                            ? `Dihitung otomatis — ${pengajuan.sertifikasi_data.namaSertifikasi || "Sertifikasi"}`
+                            : "N/A")}
                       </p>
                     </div>
                     <div>
