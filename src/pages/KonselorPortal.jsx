@@ -1433,7 +1433,7 @@ const KonselorPortal = () => {
       <FormulirDiagnosaModal
         isOpen={diagnosaModalOpen}
         konseling={selectedKonseling}
-        konselorPegawai={konselor?.pegawai || user}
+        konselorPegawai={konselorProfile?.pegawai || user}
         userNip={user?.nip}
         onClose={() => setDiagnosaModalOpen(false)}
         onSaved={() => {
