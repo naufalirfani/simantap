@@ -9,6 +9,7 @@ import {
   answerPortalKonselingQuestions,
   deletePortalKonselingRekaman,
   deletePortalUnavailableDate,
+  fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
   fetchPortalJadwals,
   fetchPortalKonselings,
@@ -16,6 +17,8 @@ import {
   updatePortalKonselingStatus,
   uploadPortalKonselingRekaman,
 } from "../services/apiService";
+import FormulirDiagnosaModal from "../components/FormulirDiagnosaModal";
+import { generateFormulirDiagnosaPdf } from "../utils/diagnosaPdfGenerator";
 
 const DAYS = [
   { id: 1, name: "Senin" },
@@ -116,6 +119,10 @@ const KonselorPortal = () => {
   const [rekamanUrlInput, setRekamanUrlInput] = useState("");
   const [rekamanFileInput, setRekamanFileInput] = useState(null);
   const [savingRekaman, setSavingRekaman] = useState(false);
+
+  // Formulir Diagnosa modal state
+  const [diagnosaModalOpen, setDiagnosaModalOpen] = useState(false);
+  const [downloadingDiagnosa, setDownloadingDiagnosa] = useState(false);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
 
@@ -349,6 +356,38 @@ const KonselorPortal = () => {
       });
     } finally {
       setSavingRekaman(false);
+    }
+  };
+
+  const handleDownloadDiagnosaPdf = async (item) => {
+    if (!item?.id) return;
+    try {
+      setDownloadingDiagnosa(true);
+      const res = await fetchKonselingDiagnosa(item.id);
+      const payload = res?.data;
+      if (!payload?.formulir_diagnosa) {
+        Swal.fire({
+          icon: "info",
+          title: "Belum Ada Formulir Diagnosa",
+          text: "Silakan isi dan simpan formulir diagnosa terlebih dahulu.",
+          confirmButtonColor: PRIMARY_COLORS.blue,
+        });
+        return;
+      }
+      await generateFormulirDiagnosaPdf({
+        konseling: payload.konseling || item,
+        formulir: payload.formulir_diagnosa,
+        ttdDataUrl: payload.ttd_data_url || null,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengunduh PDF",
+        text: err.message || "Terjadi kesalahan saat membuat PDF diagnosa.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setDownloadingDiagnosa(false);
     }
   };
 
@@ -1011,6 +1050,66 @@ const KonselorPortal = () => {
                       )}
                     </div>
 
+                    {/* Formulir Diagnosa & Pengesahan */}
+                    {(selectedKonseling.status === "Diterima" ||
+                      selectedKonseling.status === "Selesai") && (
+                      <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/30 flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                          <div className="flex items-center gap-2">
+                            <i className="fas fa-file-medical-alt text-[#3085d6] dark:text-blue-300" />
+                            <span className="font-semibold text-gray-900 dark:text-white">
+                              Formulir Diagnosa Awal &amp; Pengesahan
+                            </span>
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-sm font-semibold ${
+                                selectedKonseling.has_formulir_diagnosa
+                                  ? "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300"
+                                  : "bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300"
+                              }`}
+                            >
+                              {selectedKonseling.has_formulir_diagnosa
+                                ? "Sudah Diisi"
+                                : "Belum Diisi"}
+                            </span>
+                          </div>
+                          <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                            Input pemetaan potensi, gap kompetensi JPM, draf IDP 10:20:70, serta tanda tangan pengesahan konselor.
+                          </p>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setDiagnosaModalOpen(true)}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                          >
+                            <i className="fas fa-edit" />
+                            <span>
+                              {selectedKonseling.has_formulir_diagnosa
+                                ? "Edit Formulir Diagnosa"
+                                : "Isi Formulir Diagnosa"}
+                            </span>
+                          </button>
+
+                          {selectedKonseling.has_formulir_diagnosa && (
+                            <button
+                              type="button"
+                              onClick={() => handleDownloadDiagnosaPdf(selectedKonseling)}
+                              disabled={downloadingDiagnosa}
+                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer disabled:opacity-50"
+                            >
+                              {downloadingDiagnosa ? (
+                                <i className="fas fa-spinner fa-spin" />
+                              ) : (
+                                <i className="fas fa-file-pdf" />
+                              )}
+                              <span>Unduh PDF</span>
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
                     {/* Action Bar */}
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
                       <button
@@ -1330,6 +1429,17 @@ const KonselorPortal = () => {
           </div>
         )}
       </main>
+
+      <FormulirDiagnosaModal
+        isOpen={diagnosaModalOpen}
+        konseling={selectedKonseling}
+        konselorPegawai={konselor?.pegawai || user}
+        userNip={user?.nip}
+        onClose={() => setDiagnosaModalOpen(false)}
+        onSaved={() => {
+          loadKonselings();
+        }}
+      />
     </div>
   );
 };

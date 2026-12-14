@@ -2416,6 +2416,17 @@ export const fetchKonselingRekamanBlobUrl = async (id) => {
   return URL.createObjectURL(blob);
 };
 
+export const savePortalKonselingDiagnosa = async (nip, id, payload) =>
+  portalRequest(`/api/konselor-portal/konselings/${id}/diagnosa`, nip, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const fetchKonselingDiagnosa = async (id) =>
+  konselorRequest(`/api/konselings/${id}/diagnosa`, {
+    method: "GET",
+  });
+
 /**
  * Talent Box Change Log APIs
  */

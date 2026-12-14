@@ -4,8 +4,10 @@ import Breadcrumb from "../components/Breadcrumb";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
   fetchAdminKonselings,
+  fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
 } from "../services/apiService";
+import { generateFormulirDiagnosaPdf } from "../utils/diagnosaPdfGenerator";
 
 const STATUS_BADGE = {
   Diajukan:
@@ -89,6 +91,7 @@ const KonsultasiManajemenTalenta = () => {
   const [selectedItem, setSelectedItem] = useState(null);
   const [videoUrl, setVideoUrl] = useState(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
+  const [downloadingDiagnosa, setDownloadingDiagnosa] = useState(false);
 
   useEffect(() => {
     document.title = "Konsultasi Manajemen Talenta | SIMANTAP";
@@ -139,6 +142,37 @@ const KonsultasiManajemenTalenta = () => {
       });
     } finally {
       setLoadingVideo(false);
+    }
+  };
+
+  const handleDownloadDiagnosaPdf = async (item) => {
+    try {
+      setDownloadingDiagnosa(true);
+      const res = await fetchKonselingDiagnosa(item.id);
+      const payload = res?.data;
+      if (!payload?.formulir_diagnosa) {
+        Swal.fire({
+          icon: "info",
+          title: "Belum Tersedia",
+          text: "Hasil formulir diagnosa belum tersedia untuk sesi konseling ini.",
+          confirmButtonColor: PRIMARY_COLORS.blue,
+        });
+        return;
+      }
+      await generateFormulirDiagnosaPdf({
+        konseling: payload.konseling || item,
+        formulir: payload.formulir_diagnosa,
+        ttdDataUrl: payload.ttd_data_url || null,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengunduh PDF",
+        text: err.message || "Tidak dapat mengunduh PDF hasil diagnosa.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setDownloadingDiagnosa(false);
     }
   };
 
@@ -645,6 +679,28 @@ const KonsultasiManajemenTalenta = () => {
                       )}
                     </div>
                   )}
+                </div>
+              )}
+              {/* Hasil Formulir Diagnosa Konsultan */}
+              {selectedItem.has_formulir_diagnosa && (
+                <div className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/30 flex flex-wrap items-center justify-between gap-3">
+                  <div className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                    <i className="fas fa-file-medical-alt text-[#3085d6] dark:text-blue-300" />
+                    <span>Hasil Formulir Diagnosa Konsultan (PDF)</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDownloadDiagnosaPdf(selectedItem)}
+                    disabled={downloadingDiagnosa}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {downloadingDiagnosa ? (
+                      <i className="fas fa-spinner fa-spin" />
+                    ) : (
+                      <i className="fas fa-file-pdf" />
+                    )}
+                    <span>Unduh Hasil Diagnosa (PDF)</span>
+                  </button>
                 </div>
               )}
             </div>

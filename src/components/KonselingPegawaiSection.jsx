@@ -5,10 +5,12 @@ import { PRIMARY_COLORS } from "../config/colors";
 import {
   deleteKonseling,
   fetchKonselingAvailableInfo,
+  fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
   fetchPegawaiKonselings,
   submitKonseling,
 } from "../services/apiService";
+import { generateFormulirDiagnosaPdf } from "../utils/diagnosaPdfGenerator";
 
 const STATUS_STYLE = {
   Diajukan:
@@ -71,6 +73,7 @@ const KonselingPegawaiSection = ({
   // Video preview state
   const [videoUrls, setVideoUrls] = useState({});
   const [loadingVideoId, setLoadingVideoId] = useState(null);
+  const [downloadingDiagnosaId, setDownloadingDiagnosaId] = useState(null);
 
   const loadData = useCallback(async () => {
     if (!pegawaiId) return;
@@ -281,6 +284,37 @@ const KonselingPegawaiSection = ({
     }
   };
 
+  const handleDownloadDiagnosaPdf = async (item) => {
+    try {
+      setDownloadingDiagnosaId(item.id);
+      const res = await fetchKonselingDiagnosa(item.id);
+      const payload = res?.data;
+      if (!payload?.formulir_diagnosa) {
+        Swal.fire({
+          icon: "info",
+          title: "Belum Tersedia",
+          text: "Hasil formulir diagnosa belum tersedia untuk sesi ini.",
+          confirmButtonColor: PRIMARY_COLORS.blue,
+        });
+        return;
+      }
+      await generateFormulirDiagnosaPdf({
+        konseling: payload.konseling || item,
+        formulir: payload.formulir_diagnosa,
+        ttdDataUrl: payload.ttd_data_url || null,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengunduh PDF",
+        text: err.message || "Tidak dapat mengunduh PDF hasil diagnosa.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setDownloadingDiagnosaId(null);
+    }
+  };
+
   return (
     <div className="bg-white dark:bg-gray-800 rounded-lg shadow-md overflow-hidden mb-6">
       {/* Header */}
@@ -480,6 +514,29 @@ const KonselingPegawaiSection = ({
                           )}
                         </div>
                       )}
+                    </div>
+                  )}
+
+                  {/* Hasil Formulir Diagnosa Konsultan */}
+                  {item.has_formulir_diagnosa && (
+                    <div className="rounded-lg bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 p-3.5 flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex items-center gap-2 text-sm font-semibold text-gray-800 dark:text-white">
+                        <i className="fas fa-file-medical-alt text-[#3085d6] dark:text-blue-300" />
+                        <span>Hasil Formulir Diagnosa Konsultan (IDP &amp; Gap Kompetensi)</span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDownloadDiagnosaPdf(item)}
+                        disabled={downloadingDiagnosaId === item.id}
+                        className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                      >
+                        {downloadingDiagnosaId === item.id ? (
+                          <i className="fas fa-spinner fa-spin" />
+                        ) : (
+                          <i className="fas fa-file-pdf" />
+                        )}
+                        <span>Unduh Hasil Diagnosa (PDF)</span>
+                      </button>
                     </div>
                   )}
                 </div>
