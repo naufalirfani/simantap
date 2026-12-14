@@ -299,7 +299,7 @@ const DetailPegawai = () => {
             await Swal.fire({
               icon: "warning",
               title: "Akses Dibatasi",
-              text: "Detail pegawai hanya dapat diakses oleh konselor yang bersangkutan saat pengajuan konseling berstatus Diterima.",
+              text: "Detail pegawai hanya dapat diakses oleh konselor yang bersangkutan saat pengajuan konseling berstatus Diajukan atau Diterima.",
               confirmButtonColor: PRIMARY_COLORS.blue,
             });
             navigate("/konselor", { replace: true });

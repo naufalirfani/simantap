@@ -68,6 +68,8 @@ const KonselingPegawaiSection = ({
   const [selectedSlot, setSelectedSlot] = useState(null);
   const [keperluan, setKeperluan] = useState("");
   const [questions, setQuestions] = useState([""]);
+  const [selectedSubIndikatorIds, setSelectedSubIndikatorIds] = useState([]);
+  const [subSearch, setSubSearch] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   // Video preview state
@@ -98,6 +100,7 @@ const KonselingPegawaiSection = ({
   }, [loadData]);
 
   const konselorList = useMemo(() => availableInfo?.konselors || [], [availableInfo]);
+  const indikatorList = useMemo(() => availableInfo?.indikators || [], [availableInfo]);
 
   const selectedKonselor = useMemo(
     () => konselorList.find((k) => k.id === selectedKonselorId) || null,
@@ -131,6 +134,8 @@ const KonselingPegawaiSection = ({
     setSelectedSlot(firstK?.available_dates?.[0]?.slots?.[0] || null);
     setKeperluan("");
     setQuestions([""]);
+    setSelectedSubIndikatorIds([]);
+    setSubSearch("");
     setIsModalOpen(true);
   }, [hasActive, konselorList]);
 
@@ -179,6 +184,23 @@ const KonselingPegawaiSection = ({
     setQuestions((prev) => (prev.length <= 1 ? [""] : prev.filter((_, i) => i !== idx)));
   };
 
+  const toggleSubIndikator = (subId) => {
+    setSelectedSubIndikatorIds((prev) =>
+      prev.includes(subId) ? prev.filter((id) => id !== subId) : [...prev, subId]
+    );
+  };
+
+  const toggleIndikatorGroup = (ind) => {
+    const ids = (ind.sub_indikators || []).map((s) => s.id);
+    if (ids.length === 0) return;
+    const allSelected = ids.every((id) => selectedSubIndikatorIds.includes(id));
+    setSelectedSubIndikatorIds((prev) =>
+      allSelected
+        ? prev.filter((id) => !ids.includes(id))
+        : Array.from(new Set([...prev, ...ids]))
+    );
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!selectedKonselorId || !selectedDate || !selectedSlot) {
@@ -211,6 +233,7 @@ const KonselingPegawaiSection = ({
         jam_selesai: selectedSlot.jam_selesai,
         keperluan: keperluan.trim(),
         pertanyaan: questions.map((q) => q.trim()).filter(Boolean),
+        subindikator_ids: selectedSubIndikatorIds,
       });
       setIsModalOpen(false);
       await loadData();
@@ -424,6 +447,42 @@ const KonselingPegawaiSection = ({
                     </div>
                     <p className="whitespace-pre-line">{item.keperluan}</p>
                   </div>
+
+                  {Array.isArray(item.subindikator_konsultasi) &&
+                    item.subindikator_konsultasi.length > 0 && (
+                      <div className="space-y-2">
+                        <div className="text-sm font-semibold text-gray-600 dark:text-gray-300">
+                          Indikator / Subindikator yang Ditanyakan &amp; Saran Konselor
+                        </div>
+                        {item.subindikator_konsultasi.map((sub, idx) => (
+                          <div
+                            key={sub.subindikator_id || idx}
+                            className="rounded-lg border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 p-3.5 space-y-1.5"
+                          >
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
+                                {sub.indikator_name || "Indikator"}
+                              </span>
+                              <span className="text-sm font-semibold text-gray-900 dark:text-white">
+                                {sub.subindikator_name}
+                              </span>
+                            </div>
+                            {sub.saran_konselor ? (
+                              <div className="text-sm text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-[#3085d6]">
+                                <span className="font-semibold text-[#3085d6] dark:text-blue-300">
+                                  Saran / Catatan Konselor:{" "}
+                                </span>
+                                <span className="whitespace-pre-line">{sub.saran_konselor}</span>
+                              </div>
+                            ) : (
+                              <div className="text-sm text-gray-400 italic">
+                                Menunggu saran / masukan dari konselor...
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
 
                   {qList.length > 0 && (
                     <div className="space-y-2">
@@ -687,11 +746,98 @@ const KonselingPegawaiSection = ({
                     />
                   </div>
 
-                  {/* 4. Pertanyaan */}
+                  {/* 4. Pilih Indikator / Subindikator yang Ingin Ditanyakan */}
+                  {indikatorList.length > 0 && (
+                    <div>
+                      <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
+                          4. Indikator / Subindikator yang Ingin Ditanyakan (Opsional, Bisa &gt; 1)
+                        </label>
+                        <span className="text-sm font-semibold text-[#3085d6] dark:text-blue-300">
+                          {selectedSubIndikatorIds.length} dipilih
+                        </span>
+                      </div>
+
+                      <div className="mb-2.5 relative">
+                        <i className="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm" />
+                        <input
+                          type="text"
+                          value={subSearch}
+                          onChange={(e) => setSubSearch(e.target.value)}
+                          placeholder="Cari indikator atau subindikator..."
+                          className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                        />
+                      </div>
+
+                      <div className="max-h-56 overflow-y-auto rounded-xl border border-gray-200 dark:border-gray-700 divide-y divide-gray-200 dark:divide-gray-700 bg-gray-50/50 dark:bg-gray-900/30">
+                        {indikatorList
+                          .map((ind) => {
+                            const term = subSearch.trim().toLowerCase();
+                            const indMatch = ind.indikator.toLowerCase().includes(term);
+                            const subs = term && !indMatch
+                              ? (ind.sub_indikators || []).filter((s) =>
+                                  s.subindikator.toLowerCase().includes(term)
+                                )
+                              : ind.sub_indikators || [];
+                            return { ...ind, filteredSubs: subs };
+                          })
+                          .filter((ind) => ind.filteredSubs.length > 0)
+                          .map((ind) => {
+                            const allIds = (ind.sub_indikators || []).map((s) => s.id);
+                            const allChecked =
+                              allIds.length > 0 &&
+                              allIds.every((id) => selectedSubIndikatorIds.includes(id));
+                            return (
+                              <div key={ind.id} className="p-3 space-y-2">
+                                <label className="flex items-center justify-between gap-2 cursor-pointer">
+                                  <span className="text-sm font-bold text-gray-800 dark:text-white">
+                                    {ind.indikator}
+                                  </span>
+                                  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3085d6] dark:text-blue-300">
+                                    <input
+                                      type="checkbox"
+                                      checked={allChecked}
+                                      onChange={() => toggleIndikatorGroup(ind)}
+                                      className="rounded text-[#3085d6]"
+                                    />
+                                    <span>Pilih Semua</span>
+                                  </span>
+                                </label>
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pl-1">
+                                  {ind.filteredSubs.map((sub) => {
+                                    const checked = selectedSubIndikatorIds.includes(sub.id);
+                                    return (
+                                      <label
+                                        key={sub.id}
+                                        className={`flex items-start gap-2 p-2 rounded-lg border text-sm cursor-pointer transition-colors ${
+                                          checked
+                                            ? "border-[#3085d6] bg-blue-50 dark:bg-blue-900/40 text-[#3085d6] dark:text-blue-200 font-medium"
+                                            : "border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700/40"
+                                        }`}
+                                      >
+                                        <input
+                                          type="checkbox"
+                                          checked={checked}
+                                          onChange={() => toggleSubIndikator(sub.id)}
+                                          className="mt-0.5 rounded text-[#3085d6]"
+                                        />
+                                        <span>{sub.subindikator}</span>
+                                      </label>
+                                    );
+                                  })}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* 5. Pertanyaan */}
                   <div>
                     <div className="flex items-center justify-between mb-2">
                       <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
-                        4. Pertanyaan untuk Konselor (Opsional)
+                        {indikatorList.length > 0 ? "5." : "4."} Pertanyaan untuk Konselor (Opsional)
                       </label>
                       <button
                         type="button"

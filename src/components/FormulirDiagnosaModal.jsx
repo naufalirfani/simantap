@@ -70,7 +70,11 @@ const FormulirDiagnosaModal = ({
         if (!active) return;
         const payload = res?.data;
         const mergedKonseling = payload?.konseling || konseling;
-        const init = createInitialDiagnosaData(mergedKonseling, konselorPegawai);
+        const init = createInitialDiagnosaData(
+          mergedKonseling,
+          konselorPegawai,
+          payload?.pegawai_asesmen || null
+        );
         setFormData(init);
         setTtdMode(init.pengesahan?.ttd_type === "upload" ? "upload" : "draw");
         setTtdDataUrl(payload?.ttd_data_url || null);
@@ -567,7 +571,7 @@ const FormulirDiagnosaModal = ({
                   <div className="space-y-4">
                     <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 flex flex-wrap items-center justify-between gap-2 text-sm text-[#1F4E78] dark:text-blue-200">
                       <span>
-                        <strong>Bagian II:</strong> Diagnosa Aspek Potensi &amp; Person-Job Fit (Skor 1–5).
+                        <strong>Bagian II:</strong> Diagnosa Aspek Potensi &amp; Person-Job Fit. Nilai skor bersifat <strong>readonly</strong> (diambil otomatis dari penilaian pegawai).
                       </span>
                       <span className="font-semibold">
                         Kriteria: &ge;32 Tight Fit | 24–31 Moderate Fit | &lt;24 Low Fit
@@ -600,19 +604,12 @@ const FormulirDiagnosaModal = ({
                                   {row.atribut}
                                 </td>
                                 <td className="py-2.5 px-3 text-center">
-                                  <select
-                                    value={row.skor}
-                                    onChange={(e) =>
-                                      updateBagian2Row(idx, "skor", Number(e.target.value))
-                                    }
-                                    className="w-20 px-2 py-1.5 text-sm text-center font-semibold rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                                  <span
+                                    title="Diambil otomatis dari penilaian pegawai (readonly)"
+                                    className="inline-flex items-center justify-center w-14 py-1 text-sm font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 select-none"
                                   >
-                                    {[1, 2, 3, 4, 5].map((n) => (
-                                      <option key={n} value={n}>
-                                        {n}
-                                      </option>
-                                    ))}
-                                  </select>
+                                    {row.skor ?? 0}
+                                  </span>
                                 </td>
                                 <td className="py-2.5 px-3 text-center">
                                   <span
@@ -664,7 +661,7 @@ const FormulirDiagnosaModal = ({
                 {activeTab === "bagian3" && (
                   <div className="space-y-4">
                     <div className="p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-900/20 border border-blue-100 dark:border-blue-800 text-sm text-[#1F4E78] dark:text-blue-200">
-                      <strong>Bagian III:</strong> Matriks Identifikasi Gap Kompetensi dan Analisis JPM (PermenPANRB 38/2017). Nilai Gap, JPM (%), dan Kategori dihitung otomatis.
+                      <strong>Bagian III:</strong> Matriks Identifikasi Gap Kompetensi dan Analisis JPM (PermenPANRB 38/2017). Standar dan Capaian bersifat <strong>readonly</strong> (otomatis dari standar jabatan &amp; penilaian pegawai).
                     </div>
 
                     <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
@@ -692,28 +689,20 @@ const FormulirDiagnosaModal = ({
                                 {row.domain}
                               </td>
                               <td className="py-2.5 px-3 text-center">
-                                <input
-                                  type="number"
-                                  min={1}
-                                  max={5}
-                                  value={row.standar_level}
-                                  onChange={(e) =>
-                                    updateBagian3Row(idx, "standar_level", Number(e.target.value))
-                                  }
-                                  className="w-16 px-2 py-1 text-sm text-center rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
-                                />
+                                <span
+                                  title="Diambil otomatis dari standar kompetensi jabatan (readonly)"
+                                  className="inline-flex items-center justify-center w-14 py-1 text-sm font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 select-none"
+                                >
+                                  {row.standar_level}
+                                </span>
                               </td>
                               <td className="py-2.5 px-3 text-center">
-                                <input
-                                  type="number"
-                                  min={0}
-                                  max={5}
-                                  value={row.capaian_aktual}
-                                  onChange={(e) =>
-                                    updateBagian3Row(idx, "capaian_aktual", Number(e.target.value))
-                                  }
-                                  className="w-16 px-2 py-1 text-sm text-center rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
-                                />
+                                <span
+                                  title="Diambil otomatis dari penilaian pegawai (readonly)"
+                                  className="inline-flex items-center justify-center w-14 py-1 text-sm font-bold rounded-lg bg-gray-100 dark:bg-gray-800 text-gray-800 dark:text-gray-200 border border-gray-200 dark:border-gray-700 select-none"
+                                >
+                                  {row.capaian_aktual}
+                                </span>
                               </td>
                               <td
                                 className={`py-2.5 px-3 text-center font-bold ${

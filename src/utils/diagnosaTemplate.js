@@ -158,7 +158,11 @@ export const formatTanggalIndoLong = (dateStr) => {
   });
 };
 
-export const createInitialDiagnosaData = (konseling, konselorPegawai = null) => {
+export const createInitialDiagnosaData = (
+  konseling,
+  konselorPegawai = null,
+  pegawaiAsesmen = null
+) => {
   const existing = konseling?.formulir_diagnosa;
   const pegawai = konseling?.pegawai || {};
   const konselor = konselorPegawai || konseling?.konselor?.pegawai || {};
@@ -169,25 +173,34 @@ export const createInitialDiagnosaData = (konseling, konselorPegawai = null) => 
     nip_golongan: [pegawai.nip, pegawai.golongan].filter(Boolean).join(" / "),
     jabatan_saat_ini: pegawai.jabatan_name || "",
     unit_kerja: konseling?.unit_kerja || pegawai.unit_organisasi_name || "",
-    standar_level_target: pegawai.jabatan_name ? `Level 3 (${pegawai.jabatan_name})` : "Level 3",
+    standar_level_target:
+      pegawaiAsesmen?.standar_level_target ||
+      (pegawai.jabatan_name ? `Level 3 (${pegawai.jabatan_name})` : "Level 3"),
     asal_instrumen: "BKN",
     tanggal_asesmen: konseling?.tanggal || todayIso,
     periode_idp: `April - Desember ${new Date().getFullYear()} (Siklus 1 Tahun)`,
     status_keselarasan: "Selaras (Fit)",
   };
 
-  const defaultBagian2 = BAGIAN_2_ATRIBUT.map((item) => ({
+  const potensiSnapshot = Array.isArray(pegawaiAsesmen?.potensi)
+    ? pegawaiAsesmen.potensi
+    : [];
+  const kompetensiSnapshot = Array.isArray(pegawaiAsesmen?.kompetensi)
+    ? pegawaiAsesmen.kompetensi
+    : [];
+
+  const defaultBagian2 = BAGIAN_2_ATRIBUT.map((item, idx) => ({
     no: item.no,
     atribut: item.atribut,
-    skor: 4,
+    skor: potensiSnapshot[idx]?.skor ?? 0,
     catatan_klinis: "",
   }));
 
-  const defaultBagian3 = BAGIAN_3_DOMAIN.map((item) => ({
+  const defaultBagian3 = BAGIAN_3_DOMAIN.map((item, idx) => ({
     no: item.no,
     domain: item.domain,
-    standar_level: 3,
-    capaian_aktual: 3,
+    standar_level: kompetensiSnapshot[idx]?.standar_level ?? 0,
+    capaian_aktual: kompetensiSnapshot[idx]?.capaian_aktual ?? 0,
     bukti_perilaku: "",
   }));
 
@@ -228,16 +241,29 @@ export const createInitialDiagnosaData = (konseling, konselorPegawai = null) => 
     };
   }
 
+  const mergedBagian2 = (
+    Array.isArray(existing.bagian2) && existing.bagian2.length === 8
+      ? existing.bagian2
+      : defaultBagian2
+  ).map((row, idx) => ({
+    ...row,
+    skor: potensiSnapshot[idx]?.skor ?? row.skor ?? 0,
+  }));
+
+  const mergedBagian3 = (
+    Array.isArray(existing.bagian3) && existing.bagian3.length === 9
+      ? existing.bagian3
+      : defaultBagian3
+  ).map((row, idx) => ({
+    ...row,
+    standar_level: kompetensiSnapshot[idx]?.standar_level ?? row.standar_level ?? 0,
+    capaian_aktual: kompetensiSnapshot[idx]?.capaian_aktual ?? row.capaian_aktual ?? 0,
+  }));
+
   return {
     bagian1: { ...defaultBagian1, ...(existing.bagian1 || {}) },
-    bagian2:
-      Array.isArray(existing.bagian2) && existing.bagian2.length === 8
-        ? existing.bagian2
-        : defaultBagian2,
-    bagian3:
-      Array.isArray(existing.bagian3) && existing.bagian3.length === 9
-        ? existing.bagian3
-        : defaultBagian3,
+    bagian2: mergedBagian2,
+    bagian3: mergedBagian3,
     bagian4: { ...defaultBagian4, ...(existing.bagian4 || {}) },
     bagian5: { ...defaultBagian5, ...(existing.bagian5 || {}) },
     pengesahan: {

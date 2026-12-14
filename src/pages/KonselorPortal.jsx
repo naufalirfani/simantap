@@ -108,8 +108,9 @@ const KonselorPortal = () => {
   const [loadingKonselings, setLoadingKonselings] = useState(true);
   const [selectedId, setSelectedId] = useState(null);
 
-  // Question answers + counselor note draft for selected konseling
+  // Question answers + subindikator saran + counselor note draft for selected konseling
   const [answerDrafts, setAnswerDrafts] = useState({});
+  const [subindikatorDrafts, setSubindikatorDrafts] = useState({});
   const [catatanDraft, setCatatanDraft] = useState("");
   const [savingAnswers, setSavingAnswers] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
@@ -197,6 +198,7 @@ const KonselorPortal = () => {
   useEffect(() => {
     if (!selectedKonseling) {
       setAnswerDrafts({});
+      setSubindikatorDrafts({});
       setCatatanDraft("");
       setRekamanUrlInput("");
       setRekamanFileInput(null);
@@ -208,6 +210,11 @@ const KonselorPortal = () => {
       drafts[q.id] = q.jawaban || "";
     });
     setAnswerDrafts(drafts);
+    const subDrafts = {};
+    (selectedKonseling.subindikator_konsultasi || []).forEach((s) => {
+      subDrafts[s.subindikator_id] = s.saran_konselor || "";
+    });
+    setSubindikatorDrafts(subDrafts);
     setCatatanDraft(selectedKonseling.catatan_konselor || "");
     setRekamanMode(selectedKonseling.rekaman_type === "file" ? "file" : "link");
     setRekamanUrlInput(selectedKonseling.rekaman_url || "");
@@ -285,8 +292,15 @@ const KonselorPortal = () => {
         id: q.id,
         jawaban: answerDrafts[q.id] || "",
       }));
+      const subindikator_answers = (selectedKonseling.subindikator_konsultasi || []).map(
+        (s) => ({
+          subindikator_id: s.subindikator_id,
+          saran_konselor: subindikatorDrafts[s.subindikator_id] || "",
+        })
+      );
       await answerPortalKonselingQuestions(user.nip, selectedKonseling.id, {
         answers,
+        subindikator_answers,
         catatan_konselor: catatanDraft.trim() || null,
       });
       await loadKonselings();
@@ -812,7 +826,8 @@ const KonselorPortal = () => {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 self-start">
-                        {selectedKonseling.status === "Diterima" &&
+                        {(selectedKonseling.status === "Diajukan" ||
+                          selectedKonseling.status === "Diterima") &&
                           selectedKonseling.pegawai?.nip && (
                             <button
                               type="button"
@@ -865,6 +880,47 @@ const KonselorPortal = () => {
                         {selectedKonseling.keperluan}
                       </div>
                     </div>
+
+                    {/* Subindikator yang Ditanyakan & Saran Konselor */}
+                    {Array.isArray(selectedKonseling.subindikator_konsultasi) &&
+                      selectedKonseling.subindikator_konsultasi.length > 0 && (
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <h4 className="text-sm font-semibold text-gray-600 dark:text-gray-300">
+                              Indikator / Subindikator yang Ditanyakan ({selectedKonseling.subindikator_konsultasi.length})
+                            </h4>
+                          </div>
+                          <div className="space-y-3">
+                            {selectedKonseling.subindikator_konsultasi.map((sub, idx) => (
+                              <div
+                                key={sub.subindikator_id || idx}
+                                className="p-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/40 space-y-2.5"
+                              >
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
+                                    {sub.indikator_name || "Indikator"}
+                                  </span>
+                                  <span className="text-sm font-semibold text-gray-900 dark:text-white">
+                                    {sub.subindikator_name}
+                                  </span>
+                                </div>
+                                <textarea
+                                  rows={2}
+                                  value={subindikatorDrafts[sub.subindikator_id] ?? ""}
+                                  onChange={(e) =>
+                                    setSubindikatorDrafts((prev) => ({
+                                      ...prev,
+                                      [sub.subindikator_id]: e.target.value,
+                                    }))
+                                  }
+                                  placeholder={`Tulis saran, masukan, atau catatan untuk subindikator ${sub.subindikator_name}...`}
+                                  className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                                />
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
 
                     {/* Questions & Answers */}
                     <div>

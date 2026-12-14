@@ -583,6 +583,45 @@ const KonsultasiManajemenTalenta = () => {
                 </div>
               </div>
 
+              {/* Subindikator yang Ditanyakan & Saran Konselor */}
+              {Array.isArray(selectedItem.subindikator_konsultasi) &&
+                selectedItem.subindikator_konsultasi.length > 0 && (
+                  <div>
+                    <h3 className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                      Subindikator yang Ditanyakan &amp; Saran Konselor ({selectedItem.subindikator_konsultasi.length})
+                    </h3>
+                    <div className="space-y-2.5">
+                      {selectedItem.subindikator_konsultasi.map((sub, idx) => (
+                        <div
+                          key={sub.subindikator_id || idx}
+                          className="p-3.5 rounded-xl border border-gray-200 dark:border-gray-700 bg-gray-50/60 dark:bg-gray-900/30 space-y-1.5"
+                        >
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
+                              {sub.indikator_name || "Indikator"}
+                            </span>
+                            <span className="font-semibold text-gray-900 dark:text-white">
+                              {sub.subindikator_name}
+                            </span>
+                          </div>
+                          {sub.saran_konselor ? (
+                            <div className="text-gray-700 dark:text-gray-300 pl-3 border-l-2 border-[#3085d6]">
+                              <span className="font-semibold text-[#3085d6] dark:text-blue-300">
+                                Saran / Catatan Konselor:{" "}
+                              </span>
+                              <span className="whitespace-pre-line">{sub.saran_konselor}</span>
+                            </div>
+                          ) : (
+                            <div className="text-gray-400 italic">
+                              Belum ada saran / catatan konselor.
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
               {/* Pertanyaan & Jawaban */}
               <div>
                 <h3 className="font-semibold text-gray-700 dark:text-gray-200 mb-2">
