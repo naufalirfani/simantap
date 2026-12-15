@@ -1022,6 +1022,57 @@ export const updateLampiranAsesmenByPegawaiAndNama = async ({
   }
 };
 
+export const bulkResolveLampiranAsesmen = async (filenames) => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, {
+    salt: API_TOKEN,
+  });
+  const response = await fetch(
+    `${API_BASE_URL}/api/lampiran-asesmens/bulk-resolve`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        "X-API-TOKEN": encryptedToken,
+      },
+      body: JSON.stringify({ filenames }),
+    },
+  );
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.message || "Gagal memetakan nama file lampiran");
+  }
+  return result;
+};
+
+export const bulkUploadLampiranAsesmen = async ({ nama_asesmen, items }) => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, {
+    salt: API_TOKEN,
+  });
+  const formData = new FormData();
+  formData.append("nama_asesmen", nama_asesmen);
+  items.forEach((item, idx) => {
+    formData.append(`pegawai_ids[${idx}]`, item.pegawai_id);
+    formData.append(`files[${idx}]`, item.file);
+  });
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/lampiran-asesmens/bulk-upload`,
+    {
+      method: "POST",
+      headers: {
+        "X-API-TOKEN": encryptedToken,
+      },
+      body: formData,
+    },
+  );
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.message || "Gagal melakukan bulk upload lampiran");
+  }
+  return result;
+};
+
 /**
  * Download lampiran asesmen by id
  * Endpoint: VITE_API_BASE_URL/api/lampiran-asesmens/{id}/download

@@ -19,6 +19,7 @@ import ServerDataTable from "../../components/ServerDataTable";
 import IconButton from "../../components/IconButton";
 import Breadcrumb from "../../components/Breadcrumb";
 import BulkUploadModal from "../../components/BulkUploadModal";
+import BulkUploadLampiranModal from "../../components/BulkUploadLampiranModal";
 import PenilaianDetailModal from "../../components/PenilaianDetailModal";
 import AsesmenAttachmentModal from "../../components/AsesmenAttachmentModal";
 import { PRIMARY_COLORS, BG_COLORS, DARK_COLORS } from "../../config/colors";
@@ -47,6 +48,7 @@ const PenilaianPegawai = () => {
   const [penilaianDetail, setPenilaianDetail] = useState(null);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [showLampiranModal, setShowLampiranModal] = useState(false);
+  const [showBulkLampiranModal, setShowBulkLampiranModal] = useState(false);
   const [lampiranPegawai, setLampiranPegawai] = useState(null);
   const [isSubmittingLampiran, setIsSubmittingLampiran] = useState(false);
 
@@ -756,6 +758,15 @@ const PenilaianPegawai = () => {
           Impor Data Asesmen
         </IconButton>
         <IconButton
+          onClick={() => setShowBulkLampiranModal(true)}
+          variant="blue"
+          size="lg"
+          title="Bulk Upload Lampiran Asesmen"
+        >
+          <i className="fas fa-folder-open mr-2" />
+          Upload Lampiran Asesmen (Bulk)
+        </IconButton>
+        <IconButton
           onClick={handleSync360}
           variant="primary"
           size="lg"
@@ -834,6 +845,12 @@ const PenilaianPegawai = () => {
         pegawai={lampiranPegawai}
         onSubmit={handleSubmitLampiran}
         isSubmitting={isSubmittingLampiran}
+      />
+
+      <BulkUploadLampiranModal
+        isOpen={showBulkLampiranModal}
+        onClose={() => setShowBulkLampiranModal(false)}
+        onSuccess={() => setRefreshKey((k) => k + 1)}
       />
 
       {/* Data Table */}
