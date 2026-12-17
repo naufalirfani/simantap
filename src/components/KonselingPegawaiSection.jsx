@@ -119,7 +119,7 @@ const KonselingPegawaiSection = ({
     return found?.slots || [];
   }, [availableDates, selectedDate]);
 
-  const openModal = useCallback(() => {
+  const openModal = useCallback(async () => {
     if (hasActive) {
       Swal.fire({
         icon: "info",
@@ -129,7 +129,17 @@ const KonselingPegawaiSection = ({
       });
       return;
     }
-    const firstK = konselorList[0] || null;
+    let latestKonselors = konselorList;
+    try {
+      const availRes = await fetchKonselingAvailableInfo(pegawaiId);
+      if (availRes?.data) {
+        setAvailableInfo(availRes.data);
+        latestKonselors = availRes.data.konselors || [];
+      }
+    } catch {
+      // fallback to cached konselorList
+    }
+    const firstK = latestKonselors[0] || null;
     setSelectedKonselorId(firstK?.id || "");
     const firstDate = firstK?.available_dates?.[0]?.tanggal || "";
     setSelectedDate(firstDate);
@@ -139,7 +149,7 @@ const KonselingPegawaiSection = ({
     setSelectedSubIndikatorIds([]);
     setSubSearch("");
     setIsModalOpen(true);
-  }, [hasActive, konselorList]);
+  }, [hasActive, konselorList, pegawaiId]);
 
   useEffect(() => {
     if (openModalTrigger > 0 && canSubmit) {
