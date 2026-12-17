@@ -4,6 +4,7 @@ import IconButton from "./IconButton";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
   deleteKonseling,
+  downloadKonselingQuestionAttachment,
   fetchKonselingAvailableInfo,
   fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
@@ -507,6 +508,24 @@ const KonselingPegawaiSection = ({
                           ) : (
                             <div className="text-sm italic text-gray-400">
                               Belum ada jawaban tertulis dari konselor.
+                            </div>
+                          )}
+                          {q.attachment_filename && (
+                            <div className="pt-1 flex flex-wrap items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  downloadKonselingQuestionAttachment(
+                                    item.id,
+                                    q.id,
+                                    q.attachment_filename
+                                  )
+                                }
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                              >
+                                <i className="fas fa-paperclip" />
+                                <span>Unduh Lampiran: {q.attachment_filename}</span>
+                              </button>
                             </div>
                           )}
                         </div>

@@ -3,6 +3,7 @@ import Swal from "sweetalert2";
 import Breadcrumb from "../components/Breadcrumb";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
+  downloadKonselingQuestionAttachment,
   fetchAdminKonselings,
   fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
@@ -651,6 +652,24 @@ const KonsultasiManajemenTalenta = () => {
                         ) : (
                           <div className="italic text-gray-400">
                             Belum dijawab oleh konselor.
+                          </div>
+                        )}
+                        {q.attachment_filename && (
+                          <div className="pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadKonselingQuestionAttachment(
+                                  selectedItem.id,
+                                  q.id,
+                                  q.attachment_filename
+                                )
+                              }
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                            >
+                              <i className="fas fa-paperclip" />
+                              <span>Unduh Lampiran: {q.attachment_filename}</span>
+                            </button>
                           </div>
                         )}
                       </div>

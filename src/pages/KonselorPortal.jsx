@@ -8,7 +8,9 @@ import {
   addPortalUnavailableDate,
   answerPortalKonselingQuestions,
   deletePortalKonselingRekaman,
+  deletePortalQuestionAttachment,
   deletePortalUnavailableDate,
+  downloadKonselingQuestionAttachment,
   fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
   fetchPortalJadwals,
@@ -16,6 +18,7 @@ import {
   syncPortalJadwals,
   updatePortalKonselingStatus,
   uploadPortalKonselingRekaman,
+  uploadPortalQuestionAttachment,
 } from "../services/apiService";
 import FormulirDiagnosaModal from "../components/FormulirDiagnosaModal";
 import { generateFormulirDiagnosaPdf } from "../utils/diagnosaPdfGenerator";
@@ -124,6 +127,7 @@ const KonselorPortal = () => {
   // Formulir Diagnosa modal state
   const [diagnosaModalOpen, setDiagnosaModalOpen] = useState(false);
   const [downloadingDiagnosa, setDownloadingDiagnosa] = useState(false);
+  const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
 
@@ -320,6 +324,70 @@ const KonselorPortal = () => {
       });
     } finally {
       setSavingAnswers(false);
+    }
+  };
+
+  const handleUploadQuestionAttachment = async (questionId, file) => {
+    if (!selectedKonseling || !file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      Swal.fire({
+        icon: "warning",
+        title: "Ukuran Terlalu Besar",
+        text: "Ukuran maksimal file lampiran adalah 10 MB.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+    try {
+      setUploadingQuestionId(questionId);
+      await uploadPortalQuestionAttachment(user.nip, selectedKonseling.id, questionId, file);
+      await loadKonselings();
+      Swal.fire({
+        icon: "success",
+        title: "Lampiran Diunggah",
+        text: "Lampiran jawaban berhasil disimpan.",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengunggah",
+        text: err.message || "Gagal mengunggah lampiran jawaban.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setUploadingQuestionId(null);
+    }
+  };
+
+  const handleDeleteQuestionAttachment = async (questionId) => {
+    if (!selectedKonseling) return;
+    const confirm = await Swal.fire({
+      icon: "warning",
+      title: "Hapus Lampiran Jawaban?",
+      text: "File lampiran pada pertanyaan ini akan dihapus.",
+      showCancelButton: true,
+      confirmButtonText: "Ya, Hapus",
+      cancelButtonText: "Batal",
+      confirmButtonColor: PRIMARY_COLORS.red,
+      reverseButtons: true,
+    });
+    if (!confirm.isConfirmed) return;
+
+    try {
+      setUploadingQuestionId(questionId);
+      await deletePortalQuestionAttachment(user.nip, selectedKonseling.id, questionId);
+      await loadKonselings();
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Menghapus",
+        text: err.message || "Gagal menghapus lampiran jawaban.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setUploadingQuestionId(null);
     }
   };
 
@@ -956,6 +1024,63 @@ const KonselorPortal = () => {
                                 placeholder="Tulis jawaban konselor untuk pertanyaan ini..."
                                 className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                               />
+                              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                                {q.attachment_filename ? (
+                                  <div className="flex flex-wrap items-center gap-2 text-sm">
+                                    <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 font-medium">
+                                      <i className="fas fa-paperclip" />
+                                      <span className="max-w-[220px] truncate">{q.attachment_filename}</span>
+                                    </span>
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        downloadKonselingQuestionAttachment(
+                                          selectedKonseling.id,
+                                          q.id,
+                                          q.attachment_filename
+                                        )
+                                      }
+                                      className="text-sm font-semibold text-[#3085d6] hover:underline cursor-pointer"
+                                    >
+                                      Unduh
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => handleDeleteQuestionAttachment(q.id)}
+                                      disabled={uploadingQuestionId === q.id}
+                                      className="text-sm font-semibold text-red-600 hover:underline cursor-pointer"
+                                    >
+                                      Hapus
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <span className="text-sm text-gray-400">
+                                    Belum ada lampiran (opsional, maks. 10 MB)
+                                  </span>
+                                )}
+
+                                <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer">
+                                  {uploadingQuestionId === q.id ? (
+                                    <i className="fas fa-spinner fa-spin" />
+                                  ) : (
+                                    <i className="fas fa-upload" />
+                                  )}
+                                  <span>
+                                    {q.attachment_filename ? "Ganti Lampiran" : "Upload Lampiran"}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.zip"
+                                    disabled={uploadingQuestionId === q.id}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0];
+                                      if (f) handleUploadQuestionAttachment(q.id, f);
+                                      e.target.value = "";
+                                    }}
+                                    className="hidden"
+                                  />
+                                </label>
+                              </div>
                             </div>
                           ))}
                         </div>
