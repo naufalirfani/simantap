@@ -4,6 +4,7 @@ import IconButton from "./IconButton";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
   deleteKonseling,
+  downloadKonselingCatatanAttachment,
   downloadKonselingQuestionAttachment,
   fetchKonselingAvailableInfo,
   fetchKonselingDiagnosa,
@@ -533,10 +534,31 @@ const KonselingPegawaiSection = ({
                     </div>
                   )}
 
-                  {item.catatan_konselor && (
-                    <div className="rounded-lg bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 p-3.5 text-sm text-[#3085d6] dark:text-blue-200">
-                      <span className="font-semibold">Catatan Konselor: </span>
-                      {item.catatan_konselor}
+                  {(item.catatan_konselor || item.catatan_attachment_filename) && (
+                    <div className="rounded-lg bg-blue-50 dark:bg-blue-900 border border-blue-200 dark:border-blue-800 p-3.5 text-sm text-[#3085d6] dark:text-blue-200 space-y-2">
+                      {item.catatan_konselor && (
+                        <div>
+                          <span className="font-semibold">Catatan Konselor: </span>
+                          {item.catatan_konselor}
+                        </div>
+                      )}
+                      {item.catatan_attachment_filename && (
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              downloadKonselingCatatanAttachment(
+                                item.id,
+                                item.catatan_attachment_filename
+                              )
+                            }
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-white/80 dark:bg-gray-800 text-[#3085d6] dark:text-blue-200 hover:bg-white dark:hover:bg-gray-700 transition-colors cursor-pointer"
+                          >
+                            <i className="fas fa-paperclip" />
+                            <span>Unduh Lampiran Catatan: {item.catatan_attachment_filename}</span>
+                          </button>
+                        </div>
+                      )}
                     </div>
                   )}
 

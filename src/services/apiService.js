@@ -2536,6 +2536,61 @@ export const downloadKonselingQuestionAttachment = async (konselingId, questionI
   setTimeout(() => URL.revokeObjectURL(url), 5000);
 };
 
+export const uploadPortalCatatanAttachment = async (nip, konselingId, file) => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, { salt: API_TOKEN });
+  const formData = new FormData();
+  formData.append("attachment", file);
+
+  const response = await fetch(
+    `${API_BASE_URL}/api/konselor-portal/konselings/${konselingId}/catatan-attachment`,
+    {
+      method: "POST",
+      headers: {
+        "X-API-TOKEN": encryptedToken,
+        "X-User-Nip": String(nip || ""),
+      },
+      body: formData,
+    }
+  );
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result?.success) {
+    throw new Error(result?.message || "Gagal mengunggah lampiran catatan konselor");
+  }
+  return result;
+};
+
+export const deletePortalCatatanAttachment = async (nip, konselingId) =>
+  portalRequest(
+    `/api/konselor-portal/konselings/${konselingId}/catatan-attachment`,
+    nip,
+    { method: "DELETE" }
+  );
+
+export const downloadKonselingCatatanAttachment = async (konselingId, fallbackFilename = "lampiran-catatan") => {
+  const encryptedToken = await encryptTokenForHeader(API_TOKEN, { salt: API_TOKEN });
+  const response = await fetch(
+    `${API_BASE_URL}/api/konselings/${konselingId}/catatan-attachment`,
+    {
+      method: "GET",
+      headers: {
+        "X-API-TOKEN": encryptedToken,
+      },
+    }
+  );
+  if (!response.ok) {
+    throw new Error("Gagal mengunduh lampiran catatan konselor");
+  }
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fallbackFilename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 5000);
+};
+
 /**
  * Talent Box Change Log APIs
  */

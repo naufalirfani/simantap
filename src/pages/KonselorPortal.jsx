@@ -7,9 +7,11 @@ import logo from "../assets/logo.png";
 import {
   addPortalUnavailableDate,
   answerPortalKonselingQuestions,
+  deletePortalCatatanAttachment,
   deletePortalKonselingRekaman,
   deletePortalQuestionAttachment,
   deletePortalUnavailableDate,
+  downloadKonselingCatatanAttachment,
   downloadKonselingQuestionAttachment,
   fetchKonselingDiagnosa,
   fetchKonselingRekamanBlobUrl,
@@ -17,6 +19,7 @@ import {
   fetchPortalKonselings,
   syncPortalJadwals,
   updatePortalKonselingStatus,
+  uploadPortalCatatanAttachment,
   uploadPortalKonselingRekaman,
   uploadPortalQuestionAttachment,
 } from "../services/apiService";
@@ -128,6 +131,7 @@ const KonselorPortal = () => {
   const [diagnosaModalOpen, setDiagnosaModalOpen] = useState(false);
   const [downloadingDiagnosa, setDownloadingDiagnosa] = useState(false);
   const [uploadingQuestionId, setUploadingQuestionId] = useState(null);
+  const [uploadingCatatanAttachment, setUploadingCatatanAttachment] = useState(false);
   const [videoPreviewUrl, setVideoPreviewUrl] = useState(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
 
@@ -358,6 +362,70 @@ const KonselorPortal = () => {
       });
     } finally {
       setUploadingQuestionId(null);
+    }
+  };
+
+  const handleUploadCatatanAttachment = async (file) => {
+    if (!selectedKonseling || !file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      Swal.fire({
+        icon: "warning",
+        title: "Ukuran Terlalu Besar",
+        text: "Ukuran maksimal file lampiran adalah 10 MB.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+    try {
+      setUploadingCatatanAttachment(true);
+      await uploadPortalCatatanAttachment(user.nip, selectedKonseling.id, file);
+      await loadKonselings();
+      Swal.fire({
+        icon: "success",
+        title: "Lampiran Diunggah",
+        text: "Lampiran catatan konselor berhasil disimpan.",
+        timer: 1500,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengunggah",
+        text: err.message || "Gagal mengunggah lampiran catatan konselor.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setUploadingCatatanAttachment(false);
+    }
+  };
+
+  const handleDeleteCatatanAttachment = async () => {
+    if (!selectedKonseling) return;
+    const confirm = await Swal.fire({
+      icon: "warning",
+      title: "Hapus Lampiran Catatan?",
+      text: "File lampiran pada catatan konselor ini akan dihapus.",
+      showCancelButton: true,
+      confirmButtonText: "Ya, Hapus",
+      cancelButtonText: "Batal",
+      confirmButtonColor: PRIMARY_COLORS.red,
+      reverseButtons: true,
+    });
+    if (!confirm.isConfirmed) return;
+
+    try {
+      setUploadingCatatanAttachment(true);
+      await deletePortalCatatanAttachment(user.nip, selectedKonseling.id);
+      await loadKonselings();
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Menghapus",
+        text: err.message || "Gagal menghapus lampiran catatan konselor.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setUploadingCatatanAttachment(false);
     }
   };
 
@@ -1099,6 +1167,66 @@ const KonselorPortal = () => {
                         placeholder="Catatan hasil konseling, lokasi/tautan meeting, atau alasan penolakan/pembatalan..."
                         className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
                       />
+                      <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                        {selectedKonseling.catatan_attachment_filename ? (
+                          <div className="flex flex-wrap items-center gap-2 text-sm">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 font-medium">
+                              <i className="fas fa-paperclip" />
+                              <span className="max-w-[260px] truncate">
+                                {selectedKonseling.catatan_attachment_filename}
+                              </span>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                downloadKonselingCatatanAttachment(
+                                  selectedKonseling.id,
+                                  selectedKonseling.catatan_attachment_filename
+                                )
+                              }
+                              className="text-sm font-semibold text-[#3085d6] hover:underline cursor-pointer"
+                            >
+                              Unduh
+                            </button>
+                            <button
+                              type="button"
+                              onClick={handleDeleteCatatanAttachment}
+                              disabled={uploadingCatatanAttachment}
+                              className="text-sm font-semibold text-red-600 hover:underline cursor-pointer"
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="text-sm text-gray-400">
+                            Belum ada lampiran catatan (opsional, maks. 10 MB)
+                          </span>
+                        )}
+
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer">
+                          {uploadingCatatanAttachment ? (
+                            <i className="fas fa-spinner fa-spin" />
+                          ) : (
+                            <i className="fas fa-upload" />
+                          )}
+                          <span>
+                            {selectedKonseling.catatan_attachment_filename
+                              ? "Ganti Lampiran"
+                              : "Upload Lampiran"}
+                          </span>
+                          <input
+                            type="file"
+                            accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.webp,.zip"
+                            disabled={uploadingCatatanAttachment}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleUploadCatatanAttachment(f);
+                              e.target.value = "";
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
                     </div>
 
                     {/* Lampiran Rekaman Konsultasi */}

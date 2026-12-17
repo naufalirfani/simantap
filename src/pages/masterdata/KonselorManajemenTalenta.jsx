@@ -18,6 +18,16 @@ const getInitials = (name = "") => {
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 };
 
+const DAY_NAMES = {
+  1: "Senin",
+  2: "Selasa",
+  3: "Rabu",
+  4: "Kamis",
+  5: "Jumat",
+  6: "Sabtu",
+  7: "Minggu",
+};
+
 const Avatar = ({ src, name, size = "md" }) => {
   const sizeClass =
     size === "sm"
@@ -632,6 +642,7 @@ const KonselorManajemenTalenta = () => {
                   <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 text-sm font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
                     <th className="py-3.5 px-4">Konselor</th>
                     <th className="py-3.5 px-4">Unit Kerja yang Diampu</th>
+                    <th className="py-3.5 px-4 min-w-[230px]">Jadwal Konseling</th>
                     <th className="py-3.5 px-4 w-28">Status</th>
                     <th className="py-3.5 px-4 w-52">Catatan</th>
                     <th className="py-3.5 px-4 w-28 text-right">Aksi</th>
@@ -735,6 +746,51 @@ const KonselorManajemenTalenta = () => {
                               </button>
                             )}
                           </div>
+                        </td>
+
+                        <td className="py-4 px-4">
+                          {Array.isArray(k.jadwals) && k.jadwals.length > 0 ? (
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap gap-1.5">
+                                {k.jadwals.map((j) => (
+                                  <span
+                                    key={j.id}
+                                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-sm font-medium bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 border border-blue-200/80 dark:border-blue-800/60"
+                                  >
+                                    <i className="far fa-clock text-xs opacity-75" />
+                                    <span>
+                                      {DAY_NAMES[j.hari] || `Hari ${j.hari}`}: {j.jam_mulai}–{j.jam_selesai}
+                                    </span>
+                                  </span>
+                                ))}
+                              </div>
+                              {Array.isArray(k.unavailable_dates) && k.unavailable_dates.length > 0 && (
+                                <div className="flex flex-wrap gap-1 pt-0.5">
+                                  {k.unavailable_dates.slice(0, 2).map((u) => (
+                                    <span
+                                      key={u.id}
+                                      className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-sm bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 border border-amber-200/70 dark:border-amber-800/50"
+                                    >
+                                      <i className="fas fa-calendar-times text-xs" />
+                                      <span>
+                                        Libur {u.tanggal}
+                                        {u.is_all_day ? "" : ` (${u.jam_mulai}–${u.jam_selesai})`}
+                                      </span>
+                                    </span>
+                                  ))}
+                                  {k.unavailable_dates.length > 2 && (
+                                    <span className="text-sm text-amber-700 dark:text-amber-300">
+                                      +{k.unavailable_dates.length - 2} tanggal lainnya
+                                    </span>
+                                  )}
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-gray-400 italic">
+                              Belum ada jadwal
+                            </span>
+                          )}
                         </td>
 
                         <td className="py-4 px-4">
