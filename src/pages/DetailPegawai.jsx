@@ -1782,7 +1782,7 @@ const DetailPegawai = () => {
                             Sinkronisasi Data
                           </IconButton>
                         </div>
-                        {!isCounselorViewingClient && (!isAdmin || String(user?.nip) === String(nip)) && (
+                        {!isCounselorViewingClient && (
                           <IconButton
                             onClick={() => setOpenKonsultasiTrigger((n) => n + 1)}
                             variant="primary"
@@ -2160,7 +2160,7 @@ const DetailPegawai = () => {
               ></i>
               Penilaian Kompetensi dan Potensi
             </h3>
-            {!isCounselorViewingClient && (!isAdmin || String(user?.nip) === String(nip)) && (
+            {!isCounselorViewingClient && (
               <IconButton
                 onClick={() => setOpenKonsultasiTrigger((n) => n + 1)}
                 variant="primary"
@@ -2896,7 +2896,7 @@ const DetailPegawai = () => {
         <div ref={konselingSectionRef}>
           <KonselingPegawaiSection
             pegawaiId={pegawaiData.id}
-            canSubmit={!isAdmin || String(user?.nip) === String(nip)}
+            canSubmit={!isCounselorViewingClient}
             openModalTrigger={openKonsultasiTrigger}
             tutorialOpenModal={
               showTutorial &&

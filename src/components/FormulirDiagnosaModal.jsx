@@ -2,7 +2,10 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
+  fetchIndikators,
   fetchKonselingDiagnosa,
+  fetchPegawaiByNip,
+  fetchStandarKompetensiMSK,
   savePortalKonselingDiagnosa,
 } from "../services/apiService";
 import { generateFormulirDiagnosaPdf } from "../utils/diagnosaPdfGenerator";
@@ -66,14 +69,127 @@ const FormulirDiagnosaModal = ({
     const load = async () => {
       try {
         setLoading(true);
-        const res = await fetchKonselingDiagnosa(konseling.id);
+        const targetNip = konseling?.pegawai?.nip;
+        const [diagnosaRes, pegawaiDetail, indikatorsList] = await Promise.all([
+          fetchKonselingDiagnosa(konseling.id).catch(() => null),
+          targetNip ? fetchPegawaiByNip(targetNip).catch(() => null) : Promise.resolve(null),
+          fetchIndikators().catch(() => []),
+        ]);
         if (!active) return;
-        const payload = res?.data;
+
+        let standarMSK = null;
+        if (pegawaiDetail?.jenis_jabatan_id) {
+          standarMSK = await fetchStandarKompetensiMSK(pegawaiDetail.jenis_jabatan_id).catch(() => null);
+        }
+        if (!active) return;
+
+        const payload = diagnosaRes?.data;
         const mergedKonseling = payload?.konseling || konseling;
+
+        // Build Potensi & MSK snapshot using exact same logic as DetailPegawai.jsx
+        let computedAsesmen = payload?.pegawai_asesmen || null;
+        if (pegawaiDetail && Array.isArray(indikatorsList) && indikatorsList.length > 0) {
+          const riwayatList = Array.isArray(pegawaiDetail.riwayat_asesmen)
+            ? [...pegawaiDetail.riwayat_asesmen].sort((a, b) => {
+                const da = a?.created_at ? new Date(a.created_at).getTime() : 0;
+                const db = b?.created_at ? new Date(b.created_at).getTime() : 0;
+                return db - da;
+              })
+            : [];
+          const latestRiwayat = riwayatList[0] || null;
+
+          const getSubVal = (subId) => {
+            const stored =
+              latestRiwayat?.data_asesmen?.[subId] ??
+              pegawaiDetail?.penilaian?.[subId];
+            if (stored === undefined || stored === null) return 0;
+            if (typeof stored === "object") {
+              const v = stored.nilai ?? stored.hasil ?? 0;
+              return Number(v) || 0;
+            }
+            return Number(stored) || 0;
+          };
+
+          const getStandar = (subId) => {
+            if (!standarMSK) return 5;
+            if (Array.isArray(standarMSK)) {
+              const found = standarMSK.find(
+                (s) => String(s.subindikator_id) === String(subId)
+              );
+              return Number(found?.standar) || 5;
+            }
+            if (typeof standarMSK === "object") {
+              return Number(standarMSK[subId] ?? standarMSK[String(subId)] ?? 5) || 5;
+            }
+            return 5;
+          };
+
+          const potensiInd = indikatorsList.find((it) =>
+            String(it.indikator || it.penilaian || "").toLowerCase().includes("potensi talenta")
+          );
+          const potensiSubs = Array.isArray(potensiInd?.sub_indikators)
+            ? potensiInd.sub_indikators.filter((s) => s.isactive)
+            : [];
+
+          const mskInd = indikatorsList.find((it) => {
+            const n = String(it.indikator || it.penilaian || "").toLowerCase();
+            return n.includes("kompetensi manajerial") || n.includes("sosial kultural") || n.includes("msk");
+          });
+          const mskSubs = Array.isArray(mskInd?.sub_indikators)
+            ? mskInd.sub_indikators.filter((s) => s.isactive)
+            : [];
+
+          const POTENSI_SUB_IDS = [
+            "d9e24abb-4df6-4c7e-92c1-6cb8088ada00",
+            "3333b92a-e86f-41c0-b1e4-4700e77e9fa7",
+            "4f0c4231-e86e-4b16-b151-ac11b13eca59",
+            "35fb0dc8-2d7d-41d3-9085-9abf58134462",
+            "ca73aeef-52da-407f-9a0b-177aacd8f584",
+            "60f009e0-79dd-4a23-ab66-4af5bc5ea899",
+            "4bb1d68c-d382-4b08-aad9-f527a0dc86ab",
+            "6a9957cf-cbed-4e71-984d-4d81c6b7a3b0",
+          ];
+          const MSK_SUB_IDS = [
+            "6f538801-0329-4b42-85a9-3ba076772128",
+            "cc1527c1-c0a5-438c-a512-179c81ff9aaf",
+            "39cce353-d016-408b-9242-09385c4df564",
+            "23f8c574-3dc7-41c8-987a-f313c3c1d220",
+            "51020d3b-aa2f-436d-a15c-0aa8493c9323",
+            "51d8719d-d1e3-4cab-bf55-010df05a5ce8",
+            "43669625-7af6-4680-a28b-89a5ca12e8a9",
+            "09079d11-3c14-4b43-93c2-4d2f659fe7cd",
+            "fc8e5a7e-a50b-4c3f-b92e-e9d0c867339f",
+          ];
+
+          const potensiMapped = POTENSI_SUB_IDS.map((sid, idx) => {
+            const sub = potensiSubs.find((s) => String(s.id) === sid);
+            return {
+              no: idx + 1,
+              skor: sub ? getSubVal(sub.id) : getSubVal(sid),
+            };
+          });
+
+          const mskMapped = MSK_SUB_IDS.map((sid, idx) => {
+            const sub = mskSubs.find((s) => String(s.id) === sid);
+            const targetId = sub ? sub.id : sid;
+            return {
+              no: idx + 1,
+              standar_level: getStandar(targetId),
+              capaian_aktual: getSubVal(targetId),
+            };
+          });
+
+          computedAsesmen = {
+            ...(computedAsesmen || {}),
+            potensi: potensiMapped,
+            kompetensi: mskMapped,
+          };
+        }
+
         const init = createInitialDiagnosaData(
           mergedKonseling,
           konselorPegawai,
-          payload?.pegawai_asesmen || null
+          computedAsesmen
         );
         setFormData(init);
         setTtdMode(init.pengesahan?.ttd_type === "upload" ? "upload" : "draw");
