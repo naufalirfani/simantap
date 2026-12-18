@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import IconButton from "./IconButton";
 import { PRIMARY_COLORS } from "../config/colors";
@@ -103,6 +103,12 @@ const KonselingPegawaiSection = ({
 
   const konselorList = useMemo(() => availableInfo?.konselors || [], [availableInfo]);
   const indikatorList = useMemo(() => availableInfo?.indikators || [], [availableInfo]);
+  const konselorListRef = useRef([]);
+  const lastTriggerRef = useRef(0);
+
+  useEffect(() => {
+    konselorListRef.current = konselorList;
+  }, [konselorList]);
 
   const selectedKonselor = useMemo(
     () => konselorList.find((k) => k.id === selectedKonselorId) || null,
@@ -129,7 +135,7 @@ const KonselingPegawaiSection = ({
       });
       return;
     }
-    let latestKonselors = konselorList;
+    let latestKonselors = konselorListRef.current;
     try {
       const availRes = await fetchKonselingAvailableInfo(pegawaiId);
       if (availRes?.data) {
@@ -149,17 +155,22 @@ const KonselingPegawaiSection = ({
     setSelectedSubIndikatorIds([]);
     setSubSearch("");
     setIsModalOpen(true);
-  }, [hasActive, konselorList, pegawaiId]);
+  }, [hasActive, pegawaiId]);
 
   useEffect(() => {
-    if (openModalTrigger > 0 && canSubmit) {
+    if (
+      openModalTrigger > 0 &&
+      openModalTrigger !== lastTriggerRef.current &&
+      canSubmit
+    ) {
+      lastTriggerRef.current = openModalTrigger;
       openModal();
     }
   }, [openModalTrigger, canSubmit, openModal]);
 
   useEffect(() => {
     if (tutorialOpenModal) {
-      const firstK = konselorList[0] || null;
+      const firstK = konselorListRef.current[0] || null;
       setSelectedKonselorId(firstK?.id || "");
       const firstDate = firstK?.available_dates?.[0]?.tanggal || "";
       setSelectedDate(firstDate);
@@ -168,7 +179,7 @@ const KonselingPegawaiSection = ({
     } else {
       setIsModalOpen(false);
     }
-  }, [tutorialOpenModal, konselorList]);
+  }, [tutorialOpenModal]);
 
   const handleSelectKonselor = (kId) => {
     setSelectedKonselorId(kId);
