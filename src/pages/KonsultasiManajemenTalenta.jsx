@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import Breadcrumb from "../components/Breadcrumb";
+import CustomSelect from "../components/CustomSelect";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
   downloadKonselingCatatanAttachment,
@@ -289,38 +290,38 @@ const KonsultasiManajemenTalenta = () => {
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="Cari pegawai, konselor, atau keperluan..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
 
           <div className="lg:col-span-3">
-            <select
+            <CustomSelect
               value={unitFilter}
-              onChange={(e) => setUnitFilter(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
-            >
-              <option value="">Semua Unit Kerja</option>
-              {(filterOptions.unit_kerjas || []).map((uk) => (
-                <option key={uk} value={uk}>
-                  {uk}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setUnitFilter(val)}
+              options={[
+                { value: "", label: "Semua Unit Kerja" },
+                ...(filterOptions.unit_kerjas || []).map((uk) => ({
+                  value: uk,
+                  label: uk,
+                })),
+              ]}
+              placeholder="Semua Unit Kerja"
+            />
           </div>
 
           <div className="lg:col-span-2">
-            <select
+            <CustomSelect
               value={konselorFilter}
-              onChange={(e) => setKonselorFilter(e.target.value)}
-              className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200"
-            >
-              <option value="">Semua Konselor</option>
-              {(filterOptions.konselors || []).map((k) => (
-                <option key={k.id} value={k.id}>
-                  {k.name}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setKonselorFilter(val)}
+              options={[
+                { value: "", label: "Semua Konselor" },
+                ...(filterOptions.konselors || []).map((k) => ({
+                  value: k.id,
+                  label: k.name,
+                })),
+              ]}
+              placeholder="Semua Konselor"
+            />
           </div>
 
           <div className="lg:col-span-3 flex items-center gap-2">

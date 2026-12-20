@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { fetchAllPenilaianLogs } from "../services/apiService";
+import CustomSelect from "./CustomSelect";
 
 const formatDateTimeIndo = (isoStr) => {
   if (!isoStr) return "-";
@@ -147,25 +148,26 @@ const DashboardKotakLogSection = () => {
                 setPage(1);
               }}
               placeholder="Cari nama pegawai, NIP, atau unit kerja..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
 
-          <select
+          <CustomSelect
             value={kotakFilter}
-            onChange={(e) => {
-              setKotakFilter(e.target.value);
+            onChange={(val) => {
+              setKotakFilter(val);
               setPage(1);
             }}
-            className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200"
-          >
-            <option value="">Semua Kotak (1–9)</option>
-            {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => (
-              <option key={k} value={k}>
-                Kotak {k}
-              </option>
-            ))}
-          </select>
+            className="w-44"
+            options={[
+              { value: "", label: "Semua Kotak (1–9)" },
+              ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => ({
+                value: String(k),
+                label: `Kotak ${k}`,
+              })),
+            ]}
+            placeholder="Semua Kotak (1–9)"
+          />
         </div>
 
         <div className="text-sm text-gray-500 dark:text-gray-400">

@@ -761,7 +761,7 @@ const BulkUploadModal = ({
                           value={manualAsesmenName}
                           onChange={(e) => setManualAsesmenName(e.target.value)}
                           placeholder="Masukkan nama asesmen jika tidak tersedia di dropdown"
-                          className="w-full px-3 py-2.5 border rounded-lg text-sm dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:ring-2 focus:ring-teal-500"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:ring-2 focus:ring-teal-500"
                           disabled={isProcessing}
                         />
                       </div>

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import IconButton from "../../components/IconButton";
 import SearchableSelect from "../../components/SearchableSelect";
+import CustomSelect from "../../components/CustomSelect";
 import Breadcrumb from "../../components/Breadcrumb";
 import {
   fetchIndikators,
@@ -608,19 +609,19 @@ const SyaratSuksesi = () => {
                         Pegawai dengan pangkat/golongan di bawah standar ini tidak akan dimasukkan dalam bursa suksesor.
                       </p>
                       <div>
-                        <select
+                        <CustomSelect
                           id="select-pangkat-golongan"
                           value={pangkatGolongan}
-                          onChange={(e) => setPangkatGolongan(e.target.value)}
-                          className="w-full px-3 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-900 dark:text-white focus:ring-2 focus:ring-teal-500 focus:border-teal-500 transition-colors cursor-pointer"
-                        >
-                          <option value="">-- Semua Pangkat / Golongan (Tanpa Batasan) --</option>
-                          {PANGKAT_GOLONGAN_OPTIONS.map((opt) => (
-                            <option key={opt.value} value={opt.value}>
-                              {opt.label}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(val) => setPangkatGolongan(val)}
+                          options={[
+                            {
+                              value: "",
+                              label: "-- Semua Pangkat / Golongan (Tanpa Batasan) --",
+                            },
+                            ...PANGKAT_GOLONGAN_OPTIONS,
+                          ]}
+                          placeholder="-- Semua Pangkat / Golongan (Tanpa Batasan) --"
+                        />
                       </div>
                     </div>
                     <div className="mt-3 pt-2.5 border-t border-gray-100 dark:border-gray-700/60 flex items-center justify-between">

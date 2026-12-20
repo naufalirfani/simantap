@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect } from "react";
-import { checkKonselorByNip, encryptTokenForHeader } from "../services/apiService";
+import { checkKonselorByNip, checkVerifikatorByNip, encryptTokenForHeader } from "../services/apiService";
 
 const AuthContext = createContext();
 
@@ -88,12 +88,16 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isKonselor, setIsKonselor] = useState(false);
   const [konselorProfile, setKonselorProfile] = useState(null);
+  const [isVerifikator, setIsVerifikator] = useState(false);
+  const [hasPenempatanAccess, setHasPenempatanAccess] = useState(false);
+  const [verifikatorProfile, setVerifikatorProfile] = useState(null);
   const [activeRole, setActiveRole] = useState(
     () => localStorage.getItem(AUTH_STORAGE_KEYS.activeRole) || "pegawai"
   );
 
   const selectActiveRole = (role) => {
-    const nextRole = role === "konselor" ? "konselor" : "pegawai";
+    const allowed = ["pegawai", "konselor", "verifikator", "penempatan"];
+    const nextRole = allowed.includes(role) ? role : "pegawai";
     setActiveRole(nextRole);
     try {
       localStorage.setItem(AUTH_STORAGE_KEYS.activeRole, nextRole);
@@ -102,26 +106,53 @@ export const AuthProvider = ({ children }) => {
     }
   };
 
-  const loadKonselorStatus = async (nip) => {
+  const loadSpecialRoles = async (nip) => {
     if (!nip) {
       setIsKonselor(false);
       setKonselorProfile(null);
-      return false;
+      setIsVerifikator(false);
+      setHasPenempatanAccess(false);
+      setVerifikatorProfile(null);
+      return { isKonselor: false, isVerifikator: false, hasPenempatanAccess: false };
     }
     try {
-      const res = await checkKonselorByNip(nip);
-      const active = Boolean(res?.is_konselor && res?.data);
-      setIsKonselor(active);
-      setKonselorProfile(active ? res.data : null);
-      if (!active) {
+      const [konselorRes, verifRes] = await Promise.all([
+        checkKonselorByNip(nip).catch(() => null),
+        checkVerifikatorByNip(nip).catch(() => null),
+      ]);
+
+      const konselorActive = Boolean(konselorRes?.is_konselor && konselorRes?.data);
+      const verifActive = Boolean(verifRes?.is_verifikator && verifRes?.data);
+      const penempatanActive = Boolean(verifRes?.has_penempatan_access && verifRes?.data);
+
+      setIsKonselor(konselorActive);
+      setKonselorProfile(konselorActive ? konselorRes.data : null);
+      setIsVerifikator(verifActive);
+      setHasPenempatanAccess(penempatanActive);
+      setVerifikatorProfile(verifActive || penempatanActive ? verifRes.data : null);
+
+      const currentStored = localStorage.getItem(AUTH_STORAGE_KEYS.activeRole) || "pegawai";
+      if (
+        (currentStored === "konselor" && !konselorActive) ||
+        (currentStored === "verifikator" && !verifActive) ||
+        (currentStored === "penempatan" && !penempatanActive)
+      ) {
         selectActiveRole("pegawai");
       }
-      return active;
+
+      return {
+        isKonselor: konselorActive,
+        isVerifikator: verifActive,
+        hasPenempatanAccess: penempatanActive,
+      };
     } catch (err) {
-      console.error("Failed to check konselor status:", err);
+      console.error("Failed to check special roles:", err);
       setIsKonselor(false);
       setKonselorProfile(null);
-      return false;
+      setIsVerifikator(false);
+      setHasPenempatanAccess(false);
+      setVerifikatorProfile(null);
+      return { isKonselor: false, isVerifikator: false, hasPenempatanAccess: false };
     }
   };
 
@@ -153,7 +184,7 @@ export const AuthProvider = ({ children }) => {
           const data = await verifyToken(storedSSOToken);
           if (data && data.status === true && data.user) {
             setUser(data.user);
-            await loadKonselorStatus(data.user?.nip);
+            await loadSpecialRoles(data.user?.nip);
             setIsAuthenticated(true);
             sessionStorage.removeItem('self_logout');
           } else {
@@ -256,15 +287,15 @@ export const AuthProvider = ({ children }) => {
       const userData = await fetchUserData(nip);
       const safeUser = sanitizeUser(userData);
       setUser(safeUser);
-      const konselorActive = await loadKonselorStatus(nip);
+      const roleFlags = await loadSpecialRoles(nip);
       setIsAuthenticated(true);
       sessionStorage.removeItem('self_logout');
       // Persist only SSO token (not user data) per policy
       writeAuthStorageItem(AUTH_STORAGE_KEYS.ssoToken, token, LEGACY_AUTH_STORAGE_KEYS.ssoToken);
-      return { success: true, isKonselor: konselorActive };
+      return { success: true, ...roleFlags };
     } catch (error) {
       console.error("Login error:", error);
-      return { success: false, isKonselor: false };
+      return { success: false, isKonselor: false, isVerifikator: false, hasPenempatanAccess: false };
     }
   };
 
@@ -300,6 +331,9 @@ export const AuthProvider = ({ children }) => {
     setIsAuthenticated(false);
     setIsKonselor(false);
     setKonselorProfile(null);
+    setIsVerifikator(false);
+    setHasPenempatanAccess(false);
+    setVerifikatorProfile(null);
     setActiveRole("pegawai");
     clearAuthStorage();
 
@@ -359,6 +393,9 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     isKonselor,
     konselorProfile,
+    isVerifikator,
+    hasPenempatanAccess,
+    verifikatorProfile,
     activeRole,
     selectActiveRole,
     verifyToken,

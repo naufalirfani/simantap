@@ -7,7 +7,10 @@ import { PRIMARY_COLORS } from "../config/colors";
 import Breadcrumb from "../components/Breadcrumb";
 import DetailPegawaiTutorial from "../components/DetailPegawaiTutorial";
 import IconButton from "../components/IconButton";
+import RoleSwitcher from "../components/RoleSwitcher";
+import KotakCutoffBanner from "../components/KotakCutoffBanner";
 import SearchableSelect from "../components/SearchableSelect";
+import CustomSelect from "../components/CustomSelect";
 import PengajuanPenilaianModal from "../components/PengajuanPenilaianModal";
 import PengajuanPenilaianHistory from "../components/PengajuanPenilaianHistory";
 import KonselingPegawaiSection from "../components/KonselingPegawaiSection";
@@ -64,7 +67,7 @@ const DetailPegawai = () => {
   const { nip } = useParams();
   const navigate = useNavigate();
   const { t } = useSettings();
-  const { user, logout, isKonselor, selectActiveRole } = useAuth();
+  const { user, logout, isKonselor, hasPenempatanAccess, activeRole, selectActiveRole } = useAuth();
   const tutorialStorageKey = "detail-pegawai-pengajuan-tutorial-ignored";
   const isAdmin = user?.role === "Super Admin" || user?.role === "Admin";
   const [loadingProfile, setLoadingProfile] = useState(true);
@@ -280,36 +283,39 @@ const DetailPegawai = () => {
   };
 
   const isOwnProfile = Boolean(user?.nip && nip && String(user.nip) === String(nip));
-  const isCounselorViewingClient = Boolean(!isAdmin && isKonselor && !isOwnProfile);
+  const isCounselorViewingClient = Boolean(!isAdmin && activeRole === "konselor" && isKonselor && !isOwnProfile);
+  const isPenempatanViewingCandidate = Boolean(!isAdmin && activeRole === "penempatan" && hasPenempatanAccess && !isOwnProfile);
 
   useEffect(() => {
     let cancelled = false;
 
     const initAccessAndLoad = async () => {
       if (user?.nip && !isAdmin && nip && String(user.nip) !== String(nip)) {
-        if (!isKonselor) {
-          navigate(`/detail-pegawai/${user.nip}`, { replace: true });
-          return;
-        }
-
-        try {
-          const accessRes = await checkPortalPegawaiAccess(user.nip, nip);
-          if (cancelled) return;
-          if (!accessRes?.allowed) {
-            await Swal.fire({
-              icon: "warning",
-              title: "Akses Dibatasi",
-              text: "Detail pegawai hanya dapat diakses oleh konselor yang bersangkutan saat pengajuan konseling berstatus Diajukan atau Diterima.",
-              confirmButtonColor: PRIMARY_COLORS.blue,
-            });
-            navigate("/konselor", { replace: true });
+        if (activeRole === "penempatan" && hasPenempatanAccess) {
+          setCounselorAccessChecked(true);
+        } else if (activeRole === "konselor" && isKonselor) {
+          try {
+            const accessRes = await checkPortalPegawaiAccess(user.nip, nip);
+            if (cancelled) return;
+            if (!accessRes?.allowed) {
+              await Swal.fire({
+                icon: "warning",
+                title: "Akses Dibatasi",
+                text: "Detail pegawai hanya dapat diakses untuk pegawai pada unit kerja yang Anda ampu atau yang sedang mengajukan konseling (Diajukan/Diterima).",
+                confirmButtonColor: PRIMARY_COLORS.blue,
+              });
+              navigate("/konselor", { replace: true });
+              return;
+            }
+            setCounselorAccessChecked(true);
+          } catch {
+            if (!cancelled) {
+              navigate("/konselor", { replace: true });
+            }
             return;
           }
-          setCounselorAccessChecked(true);
-        } catch {
-          if (!cancelled) {
-            navigate("/konselor", { replace: true });
-          }
+        } else {
+          navigate(`/detail-pegawai/${user.nip}`, { replace: true });
           return;
         }
       } else {
@@ -353,7 +359,7 @@ const DetailPegawai = () => {
         fontLink.parentNode.removeChild(fontLink);
       }
     };
-  }, [nip, user?.nip, isAdmin, isKonselor, navigate]);
+  }, [nip, user?.nip, isAdmin, isKonselor, hasPenempatanAccess, activeRole, navigate]);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -1628,20 +1634,36 @@ const DetailPegawai = () => {
 
         {!isAdmin && (
           <div className="flex flex-wrap items-center gap-2 md:justify-end">
-            {isKonselor && (
-              <button
-                type="button"
+            {isCounselorViewingClient && (
+              <IconButton
                 onClick={() => {
                   selectActiveRole("konselor");
                   navigate("/konselor");
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                variant="blue"
+                size="lg"
               >
-                <i className={isCounselorViewingClient ? "fas fa-arrow-left" : "fas fa-user-tie"} />
-                <span>{isCounselorViewingClient ? "Kembali ke Portal Konselor" : "Portal Konselor"}</span>
-              </button>
+                <i className="fas fa-arrow-left mr-2" />
+                <span>Kembali ke Portal Konselor</span>
+              </IconButton>
             )}
-            {!isCounselorViewingClient && (
+            {isPenempatanViewingCandidate && (
+              <IconButton
+                onClick={() => {
+                  selectActiveRole("penempatan");
+                  navigate("/penempatan-portal");
+                }}
+                variant="primary"
+                size="lg"
+              >
+                <i className="fas fa-arrow-left mr-2" />
+                <span>Kembali ke Penempatan Talenta</span>
+              </IconButton>
+            )}
+            {!isCounselorViewingClient && !isPenempatanViewingCandidate && (
+              <RoleSwitcher />
+            )}
+            {!isCounselorViewingClient && !isPenempatanViewingCandidate && (
               <IconButton
                 onClick={logout}
                 variant="danger"
@@ -1656,17 +1678,8 @@ const DetailPegawai = () => {
         )}
       </div>
 
-      {/* Back Button */}
-      {/* <div className="mb-4">
-          <IconButton
-            onClick={handleBack}
-            variant="secondary"
-            size="lg"
-            title="Kembali"
-          >
-            <i className="fas fa-arrow-left mr-2" /> Kembali
-          </IconButton>
-        </div> */}
+      {/* Pemberitahuan Cut-off Perhitungan Kotak Talenta */}
+      <KotakCutoffBanner />
 
       <div ref={profilSectionRef} className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
         <div className="md:col-span-2">
@@ -4744,18 +4757,16 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
           <label htmlFor="filter-periode-360" className="text-sm font-medium text-gray-600 dark:text-gray-300 flex items-center gap-1.5 whitespace-nowrap">
             <i className="fas fa-filter text-teal-500 text-sm"></i> Periode:
           </label>
-          <select
+          <CustomSelect
             id="filter-periode-360"
             value={selectedPeriode || parsedData[0]?.periode || ""}
-            onChange={(e) => setSelectedPeriode(e.target.value)}
-            className="bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 text-gray-800 dark:text-gray-200 text-sm rounded-lg focus:ring-teal-500 focus:border-teal-500 px-3 py-1.5 shadow-xs cursor-pointer outline-none transition-all font-semibold"
-          >
-            {parsedData.map((item) => (
-              <option key={item.periode} value={item.periode}>
-                {formatPeriodeIndo(item.periode)}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => setSelectedPeriode(val)}
+            className="min-w-[200px]"
+            options={parsedData.map((item) => ({
+              value: item.periode,
+              label: formatPeriodeIndo(item.periode),
+            }))}
+          />
         </div>
       </div>
 

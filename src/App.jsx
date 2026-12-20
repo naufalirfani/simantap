@@ -25,6 +25,7 @@ import StandarKompetensiMSK from './pages/masterdata/StandarKompetensiMSK';
 import SyaratSuksesi from './pages/masterdata/SyaratSuksesi';
 import BobotPenilaian360 from './pages/masterdata/BobotPenilaian360';
 import KonselorManajemenTalenta from './pages/masterdata/KonselorManajemenTalenta';
+import VerifikatorPengajuan from './pages/masterdata/VerifikatorPengajuan';
 import Settings from './pages/Settings';
 import RetensiTalenta from './pages/RetensiTalenta';
 import RencanaSuksesi from './pages/penempatan/RencanaSuksesi';
@@ -34,29 +35,54 @@ import PemantauanEvaluasi from './pages/PemantauanEvaluasi';
 import SSOLogin from './pages/SSOLogin';
 import AdminLogin from './pages/AdminLogin';
 import KonselorPortal from './pages/KonselorPortal';
+import VerifikatorPortal from './pages/VerifikatorPortal';
+import PenempatanPortal from './pages/PenempatanPortal';
 import KonsultasiManajemenTalenta from './pages/KonsultasiManajemenTalenta';
 import NotFound from './pages/NotFound';
 
 // Component to handle role-based routing
 const RoleBasedRoutes = () => {
-  const { user, isKonselor, activeRole } = useAuth();
+  const { user, isKonselor, isVerifikator, hasPenempatanAccess, activeRole } = useAuth();
   const isAdmin = user?.role === 'Super Admin' || user?.role === 'Admin';
   
-  // If user is not admin, route between DetailPegawai and KonselorPortal (if active counselor)
+  // If user is not admin, route strictly according to activeRole
   if (!isAdmin && user?.nip) {
-    const defaultPath =
-      isKonselor && activeRole === 'konselor'
-        ? '/konselor'
-        : `/detail-pegawai/${user.nip}`;
+    let effectiveRole = 'pegawai';
+    if (activeRole === 'konselor' && isKonselor) {
+      effectiveRole = 'konselor';
+    } else if (activeRole === 'verifikator' && isVerifikator) {
+      effectiveRole = 'verifikator';
+    } else if (activeRole === 'penempatan' && hasPenempatanAccess) {
+      effectiveRole = 'penempatan';
+    }
+
+    let defaultPath = `/detail-pegawai/${user.nip}`;
+    if (effectiveRole === 'konselor') {
+      defaultPath = '/konselor';
+    } else if (effectiveRole === 'verifikator') {
+      defaultPath = '/verifikator';
+    } else if (effectiveRole === 'penempatan') {
+      defaultPath = '/penempatan-portal';
+    }
 
     return (
       <div className="flex min-h-screen bg-gray-100 dark:bg-gray-900">
         {/* <Sidebar /> */}
         <main className="flex-1 overflow-auto w-full lg:w-auto">
           <Routes>
-            <Route path="/detail-pegawai/:nip" element={<DetailPegawai />} />
-            {isKonselor && (
+            {(effectiveRole === 'pegawai' ||
+              effectiveRole === 'konselor' ||
+              effectiveRole === 'penempatan') && (
+              <Route path="/detail-pegawai/:nip" element={<DetailPegawai />} />
+            )}
+            {effectiveRole === 'konselor' && (
               <Route path="/konselor" element={<KonselorPortal />} />
+            )}
+            {effectiveRole === 'verifikator' && (
+              <Route path="/verifikator" element={<VerifikatorPortal />} />
+            )}
+            {effectiveRole === 'penempatan' && (
+              <Route path="/penempatan-portal" element={<PenempatanPortal />} />
             )}
             <Route path="*" element={<Navigate to={defaultPath} replace />} />
           </Routes>
@@ -127,6 +153,7 @@ const RoleBasedRoutes = () => {
           <Route path="/masterdata/standar-kompetensi-msk" element={<StandarKompetensiMSK />} />
           <Route path="/masterdata/bobot-360" element={<BobotPenilaian360 />} />
           <Route path="/masterdata/konselor-talenta" element={<KonselorManajemenTalenta />} />
+          <Route path="/masterdata/verifikator-pengajuan" element={<VerifikatorPengajuan />} />
 
           <Route path="/pengaturan" element={<Settings />} />
           <Route path="/detail-pegawai/:nip" element={<DetailPegawai />} />

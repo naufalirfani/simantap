@@ -254,7 +254,7 @@ const Sidebar = () => {
             },
             {
               path: "/masterdata/kotak-interval",
-              label: "Kotak Interval",
+              label: "Kotak Talenta",
               icon: "fas fa-th",
             },
             {
@@ -286,6 +286,11 @@ const Sidebar = () => {
               path: "/masterdata/konselor-talenta",
               label: "Konselor Talenta",
               icon: "fas fa-user-tie",
+            },
+            {
+              path: "/masterdata/verifikator-pengajuan",
+              label: "Verifikator Pengajuan",
+              icon: "fas fa-user-check",
             },
           ]
         }

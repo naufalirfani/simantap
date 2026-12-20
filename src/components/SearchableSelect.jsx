@@ -173,7 +173,7 @@ const SearchableSelect = ({ value, onChange, options, placeholder, label, multip
       >
         {disabled ? (
           <div
-            className="w-full px-3 pr-10 py-2.5 border rounded-lg text-sm bg-gray-100 dark:bg-gray-600 border-gray-200 dark:border-gray-600 cursor-not-allowed text-gray-500 dark:text-gray-300 min-h-[42px] whitespace-pre-wrap break-words leading-snug flex items-center"
+            className="w-full px-3 pr-10 py-2 border rounded-lg text-sm bg-gray-100 dark:bg-gray-600 border-gray-200 dark:border-gray-600 cursor-not-allowed text-gray-500 dark:text-gray-300 min-h-[40px] whitespace-pre-wrap break-words leading-snug flex items-center"
           >
             {displayValue || <span className="text-gray-400">{placeholder}</span>}
           </div>
@@ -190,11 +190,11 @@ const SearchableSelect = ({ value, onChange, options, placeholder, label, multip
               }
             }}
             placeholder={placeholder}
-            className={`w-full px-3 pr-20 py-2.5 border rounded-lg text-sm dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:ring-2 focus:ring-teal-500 ${isOpen ? 'cursor-text' : 'cursor-pointer'}`}
+            className={`w-full px-3 pr-20 h-[40px] border rounded-lg text-sm dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:ring-2 focus:ring-teal-500 ${isOpen ? 'cursor-text' : 'cursor-pointer'}`}
             readOnly={!isOpen}
           />
         )}
-        <div className={`absolute right-3 ${hasValue && !disabled ? 'top-1.5' : 'top-1/2 -translate-y-1/2'} flex items-center gap-1`}>
+        <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
           {hasValue && !disabled && (
             <button
               onClick={handleClear}

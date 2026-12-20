@@ -827,7 +827,7 @@ const KonselingPegawaiSection = ({
                           value={subSearch}
                           onChange={(e) => setSubSearch(e.target.value)}
                           placeholder="Cari indikator atau subindikator..."
-                          className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
 
@@ -917,7 +917,7 @@ const KonselingPegawaiSection = ({
                             value={q}
                             onChange={(e) => handleUpdateQuestion(idx, e.target.value)}
                             placeholder={`Pertanyaan ${idx + 1}...`}
-                            className="flex-1 px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                            className="flex-1 px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                           />
                           {questions.length > 1 && (
                             <button
@@ -937,23 +937,24 @@ const KonselingPegawaiSection = ({
             </form>
 
             <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex items-center justify-end gap-3">
-              <button
-                type="button"
+              <IconButton
                 onClick={() => !submitting && setIsModalOpen(false)}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                variant="default"
+                size="lg"
+                disabled={submitting}
               >
                 Batal
-              </button>
+              </IconButton>
               {konselorList.length > 0 && availableDates.length > 0 && (
-                <button
-                  type="button"
+                <IconButton
                   onClick={handleSubmit}
                   disabled={submitting}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  variant="primary"
+                  size="lg"
                 >
-                  {submitting && <i className="fas fa-spinner fa-spin text-sm" />}
+                  {submitting && <i className="fas fa-spinner fa-spin mr-2 text-sm" />}
                   <span>Kirim Pengajuan</span>
-                </button>
+                </IconButton>
               )}
             </div>
           </div>

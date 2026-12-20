@@ -10,6 +10,11 @@ import { BG_COLORS, TEXT_ON_BG_COLORS, PRIMARY_COLORS } from "../../config/color
 import Swal from "sweetalert2";
 import IconButton from "../../components/IconButton";
 import Breadcrumb from "../../components/Breadcrumb";
+import KotakCutoffBanner from "../../components/KotakCutoffBanner";
+import {
+  fetchKotakTalentaCutoff,
+  updateKotakTalentaCutoff,
+} from "../../services/apiService";
 
 const KotakInterval = () => {
   const { t } = useSettings();
@@ -25,12 +30,69 @@ const KotakInterval = () => {
     warna: "",
     rekomendasi: [""],
   });
+  const [cutoffActive, setCutoffActive] = useState(false);
+  const [cutoffDate, setCutoffDate] = useState("");
+  const [cutoffKeterangan, setCutoffKeterangan] = useState("");
+  const [savingCutoff, setSavingCutoff] = useState(false);
+  const [cutoffVersion, setCutoffVersion] = useState(0);
   const STEP = 0.01;
 
   useEffect(() => {
-    document.title = `Konfigurasi Kotak | SIMANTAP`;
+    document.title = `Konfigurasi Kotak Talenta | SIMANTAP`;
     loadConfig();
+    loadCutoffSettings();
   }, []);
+
+  const loadCutoffSettings = async () => {
+    try {
+      const res = await fetchKotakTalentaCutoff();
+      const d = res?.data || {};
+      setCutoffActive(Boolean(d.is_active));
+      setCutoffDate(d.cutoff_date || "");
+      setCutoffKeterangan(d.keterangan || "");
+    } catch (err) {
+      console.error("Failed to fetch cut-off settings:", err);
+    }
+  };
+
+  const handleSaveCutoff = async (e) => {
+    e.preventDefault();
+    if (cutoffActive && !cutoffDate) {
+      Swal.fire({
+        icon: "warning",
+        title: "Tanggal Cut-off Wajib Diisi",
+        text: "Pilih tanggal batas waktu cut-off perhitungan kotak talenta terlebih dahulu.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+
+    try {
+      setSavingCutoff(true);
+      await updateKotakTalentaCutoff({
+        is_active: cutoffActive,
+        cutoff_date: cutoffDate || null,
+        keterangan: cutoffKeterangan.trim(),
+      });
+      setCutoffVersion((v) => v + 1);
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil",
+        text: "Pengaturan cut-off perhitungan kotak talenta berhasil disimpan.",
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal",
+        text: err?.message || "Gagal menyimpan pengaturan cut-off.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingCutoff(false);
+    }
+  };
 
   const loadConfig = () => {
     setLoading(true);
@@ -282,10 +344,10 @@ const KotakInterval = () => {
       <div className="mb-6">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-white">
-            Konfigurasi Kotak Interval
+            Konfigurasi Kotak Talenta
           </h1>
           <p className="mt-2 text-sm md:text-base text-gray-600 dark:text-gray-300">
-            Kelola kategori, rekomendasi, dan interval untuk Matriks 9 Kotak
+            Kelola kategori, rekomendasi, interval, serta batas waktu (cut-off) perhitungan nilai Matriks 9 Kotak Talenta
           </p>
         </div>
         <div className="mt-4 flex gap-3">
@@ -300,6 +362,80 @@ const KotakInterval = () => {
           </IconButton>
         </div>
       </div>
+
+      {/* Live Cut-off Status Banner */}
+      <KotakCutoffBanner refreshKey={cutoffVersion} />
+
+      {/* Cut-off Settings Card */}
+      <form
+        onSubmit={handleSaveCutoff}
+        className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs p-5 md:p-6 mb-6"
+      >
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 mb-4 border-b border-gray-200 dark:border-gray-700">
+          <div>
+            <h2 className="text-lg font-bold text-gray-800 dark:text-white flex items-center gap-2">
+              <i className="fas fa-calendar-times text-[#3085d6]" />
+              <span>Batas Waktu (Cut-off) Perhitungan Nilai Kotak Talenta</span>
+            </h2>
+            <p className="text-sm text-gray-600 dark:text-gray-300 mt-0.5">
+              Setelah tanggal cut-off terlewati, perubahan data atau riwayat pegawai tetap tersimpan, namun perhitungan nilai kotak talenta akan tetap terkunci.
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2.5 cursor-pointer select-none flex-shrink-0">
+            <input
+              type="checkbox"
+              checked={cutoffActive}
+              onChange={(e) => setCutoffActive(e.target.checked)}
+              className="w-4 h-4 rounded text-[#3085d6] focus:ring-[#3085d6]"
+            />
+            <span className="text-sm font-semibold text-gray-800 dark:text-gray-200">
+              Aktifkan Cut-off
+            </span>
+          </label>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
+          <div className="md:col-span-4">
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+              Tanggal Batas Akhir (Cut-off)
+            </label>
+            <input
+              type="date"
+              value={cutoffDate}
+              onChange={(e) => setCutoffDate(e.target.value)}
+              disabled={!cutoffActive}
+              className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-gray-100 disabled:dark:bg-gray-700 disabled:cursor-not-allowed"
+            />
+          </div>
+
+          <div className="md:col-span-6">
+            <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+              Keterangan Pemberitahuan (Opsional)
+            </label>
+            <input
+              type="text"
+              value={cutoffKeterangan}
+              onChange={(e) => setCutoffKeterangan(e.target.value)}
+              disabled={!cutoffActive}
+              placeholder="Contoh: Cut-off penilaian kotak talenta Semester II 2026"
+              className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-gray-100 disabled:dark:bg-gray-700 disabled:cursor-not-allowed"
+            />
+          </div>
+
+          <div className="md:col-span-2 flex justify-end">
+            <IconButton
+              type="submit"
+              variant="blue"
+              size="lg"
+              disabled={savingCutoff}
+              className="w-full"
+            >
+              {savingCutoff && <i className="fas fa-spinner fa-spin mr-2" />}
+              <span>Simpan Cut-off</span>
+            </IconButton>
+          </div>
+        </div>
+      </form>
 
       {/* Interval Info Card (editable) */}
       <div className="dark:bg-gray-800 rounded-lg shadow-md p-6 mb-6 bg-teal-50">
@@ -677,10 +813,7 @@ const KotakInterval = () => {
                       onChange={(e) =>
                         setFormData({ ...formData, kategori: e.target.value })
                       }
-                      className="block w-full px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all"
-                      style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
-                      onFocus={(e) => e.target.style.borderColor = PRIMARY_COLORS.teal}
-                      onBlur={(e) => e.target.style.borderColor = ''}
+                      className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                       placeholder="Contoh: Talenta Kunci"
                     />
                   </div>
@@ -706,10 +839,7 @@ const KotakInterval = () => {
                         onChange={(e) =>
                           setFormData({ ...formData, warna: e.target.value })
                         }
-                        className="flex-1 px-4 py-2.5 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all"
-                        style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
-                        onFocus={(e) => e.target.style.borderColor = PRIMARY_COLORS.teal}
-                        onBlur={(e) => e.target.style.borderColor = ''}
+                        className="flex-1 px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                         placeholder={PRIMARY_COLORS.green}
                         pattern="^#[0-9A-Fa-f]{6}$"
                       />

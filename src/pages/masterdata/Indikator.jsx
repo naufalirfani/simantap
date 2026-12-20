@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useSettings } from "../../context/SettingsContext";
+import CustomSelect from "../../components/CustomSelect";
 import {
   fetchIndikators,
   createIndikator,
@@ -867,8 +868,7 @@ const Indikator = () => {
                     setSearchTerm(e.target.value);
                     setCurrentPage(1);
                   }}
-                  className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:border-blue-500 dark:text-white transition-all shadow-sm"
-                  style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
+                  className="w-full pl-11 pr-4 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                 />
                 <svg
                   className="absolute left-3.5 top-3 h-5 w-5 text-gray-400 dark:text-gray-500"
@@ -1105,8 +1105,7 @@ const Indikator = () => {
                       onChange={(e) =>
                         setFormData({ ...formData, indikator: e.target.value })
                       }
-                      className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all"
-                      style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
+                      className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                       placeholder="Masukkan nama indikator"
                     />
                   </div>
@@ -1150,38 +1149,22 @@ const Indikator = () => {
                     >
                       Penilaian
                     </label>
-                    <div className="relative">
-                      <select
-                        name="penilaian"
-                        value={formData.penilaian}
-                        onChange={(e) =>
-                          setFormData({
-                            ...formData,
-                            penilaian: e.target.value,
-                          })
-                        }
-                        className="appearance-none block w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg pl-4 pr-10 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 focus:ring-2 cursor-pointer transition-all shadow-sm"
-                        style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
-                      >
-                        <option value="">-- Pilih Penilaian --</option>
-                        <option value="Kinerja">Kinerja</option>
-                        <option value="Potensial">Potensial</option>
-                        <option value="Tambahan">Tambahan</option>
-                      </select>
-                      <svg
-                        className="absolute right-3 top-3 h-5 w-5 text-gray-400 pointer-events-none"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
-                    </div>
+                    <CustomSelect
+                      value={formData.penilaian}
+                      onChange={(val) =>
+                        setFormData({
+                          ...formData,
+                          penilaian: val,
+                        })
+                      }
+                      options={[
+                        { value: "", label: "-- Pilih Penilaian --" },
+                        { value: "Kinerja", label: "Kinerja" },
+                        { value: "Potensial", label: "Potensial" },
+                        { value: "Tambahan", label: "Tambahan" },
+                      ]}
+                      placeholder="-- Pilih Penilaian --"
+                    />
                   </div>
                 </div>
 
@@ -1270,35 +1253,20 @@ const Indikator = () => {
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
                       Pilih Indikator
                     </label>
-                    <div className="relative">
-                      <select
-                        value={bulkSelectedIndikatorId || ""}
-                        onChange={(e) =>
-                          handleSelectBulkIndikator(e.target.value)
-                        }
-                        className="appearance-none block w-full bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg pl-4 pr-10 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 cursor-pointer transition-all shadow-sm"
-                      >
-                        <option value="">-- Pilih Indikator --</option>
-                        {data.filter(ind => ind.penilaian !== "Tambahan").map((ind) => (
-                          <option key={ind.id} value={ind.id}>
-                            {ind.indikator} ({ind.penilaian})
-                          </option>
-                        ))}
-                      </select>
-                      <svg
-                        className="absolute right-3 top-3 h-5 w-5 text-gray-400 pointer-events-none"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                      >
-                        <path
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          strokeWidth={2}
-                          d="M19 9l-7 7-7-7"
-                        />
-                      </svg>
-                    </div>
+                    <CustomSelect
+                      value={bulkSelectedIndikatorId || ""}
+                      onChange={(val) => handleSelectBulkIndikator(val)}
+                      options={[
+                        { value: "", label: "-- Pilih Indikator --" },
+                        ...data
+                          .filter((ind) => ind.penilaian !== "Tambahan")
+                          .map((ind) => ({
+                            value: ind.id,
+                            label: `${ind.indikator} (${ind.penilaian})`,
+                          })),
+                      ]}
+                      placeholder="-- Pilih Indikator --"
+                    />
                   </div>
 
                   <div>
@@ -1513,7 +1481,7 @@ const Indikator = () => {
                         placeholder="Cari subindikator..."
                         value={subSearchTerm}
                         onChange={(e) => setSubSearchTerm(e.target.value)}
-                        className="w-56 pl-10 pr-3 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-sm text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="w-56 pl-10 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                       />
                       <svg
                         className="absolute left-3 top-3 h-4 w-4 text-gray-400"
@@ -1845,7 +1813,7 @@ const Indikator = () => {
                           subindikator: e.target.value,
                         })
                       }
-                      className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-teal-500 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all"
+                      className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                       placeholder="Masukkan nama subindikator"
                     />
                   </div>

@@ -145,3 +145,61 @@ body {
 .animate-manta-ring {
   animation: mantaRing 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
 }
+
+/* Kotak Talenta Cut-off Banner Animations */
+@keyframes cutoffEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes cutoffShimmer {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
+@keyframes cutoffIconFloat {
+  0%, 100% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-3px) rotate(4deg);
+  }
+}
+
+@keyframes cutoffHourglass {
+  0%, 40% {
+    transform: rotate(0deg);
+  }
+  50%, 90% {
+    transform: rotate(180deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-cutoff-enter {
+  animation: cutoffEnter 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-cutoff-shimmer {
+  animation: cutoffShimmer 4.5s ease-in-out infinite;
+}
+
+.animate-cutoff-float {
+  animation: cutoffIconFloat 3s ease-in-out infinite;
+}
+
+.animate-cutoff-hourglass {
+  animation: cutoffHourglass 6s ease-in-out infinite;
+}

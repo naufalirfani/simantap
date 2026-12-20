@@ -3,6 +3,36 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { PRIMARY_COLORS, DARK_COLORS, BG_COLORS } from '../config/colors';
 
+// Helper function to decode JWT and extract NIP from payload
+const extractNIPFromToken = (rawToken) => {
+  try {
+    // JWT format: header.payload.signature
+    const parts = rawToken.split('.');
+
+    if (parts.length !== 3) {
+      // Not a JWT token, maybe token IS the NIP?
+      console.warn('Token is not JWT format');
+      return rawToken; // fallback: assume token is NIP itself
+    }
+
+    // Decode base64 payload
+    const payload = parts[1];
+    const decodedPayload = JSON.parse(atob(payload));
+
+    // Extract NIP from payload (adjust field name based on your token structure)
+    // Common field names: nip, user_id, sub, id, employee_id
+    const nip = decodedPayload.nip ||
+                decodedPayload.user_id ||
+                decodedPayload.sub ||
+                decodedPayload.id ||
+                decodedPayload.employee_id;
+    return nip;
+  } catch (error) {
+    console.error('Failed to extract NIP from token:', error);
+    return null;
+  }
+};
+
 const SSOLogin = () => {
   const { token } = useParams();
   const navigate = useNavigate();
@@ -10,6 +40,11 @@ const SSOLogin = () => {
   const { verifyToken, login, selectActiveRole, NUSA_URL } = useAuth();
   const [status, setStatus] = useState('verifying'); // verifying, choose_role, success, failed
   const [loggedNip, setLoggedNip] = useState(null);
+  const [roleFlags, setRoleFlags] = useState({
+    isKonselor: false,
+    isVerifikator: false,
+    hasPenempatanAccess: false,
+  });
   const hasRun = useRef(false);
 
   useEffect(() => {
@@ -43,8 +78,17 @@ const SSOLogin = () => {
           // Store SSO token in localStorage for persistence across page loads & tabs
           localStorage.setItem('auth_sso_token', token);
           setLoggedNip(nip);
+          setRoleFlags({
+            isKonselor: Boolean(loginResult.isKonselor),
+            isVerifikator: Boolean(loginResult.isVerifikator),
+            hasPenempatanAccess: Boolean(loginResult.hasPenempatanAccess),
+          });
 
-          if (loginResult.isKonselor) {
+          if (
+            loginResult.isKonselor ||
+            loginResult.isVerifikator ||
+            loginResult.hasPenempatanAccess
+          ) {
             setStatus('choose_role');
             return;
           }
@@ -72,36 +116,6 @@ const SSOLogin = () => {
     handleSSO();
   }, [token]);
 
-  // Helper function to decode JWT and extract NIP from payload
-  const extractNIPFromToken = (token) => {
-    try {
-      // JWT format: header.payload.signature
-      const parts = token.split('.');
-      
-      if (parts.length !== 3) {
-        // Not a JWT token, maybe token IS the NIP?
-        console.warn('Token is not JWT format');
-        return token; // fallback: assume token is NIP itself
-      }
-
-      // Decode base64 payload
-      const payload = parts[1];
-      const decodedPayload = JSON.parse(atob(payload));
-      
-      // Extract NIP from payload (adjust field name based on your token structure)
-      // Common field names: nip, user_id, sub, id, employee_id
-      const nip = decodedPayload.nip || 
-                  decodedPayload.user_id || 
-                  decodedPayload.sub || 
-                  decodedPayload.id || 
-                  decodedPayload.employee_id;
-      return nip;
-    } catch (error) {
-      console.error('Failed to extract NIP from token:', error);
-      return null;
-    }
-  };
-
   const handleBackToNUSA = () => {
     window.location.href = `${NUSA_URL}`;
   };
@@ -126,15 +140,24 @@ const SSOLogin = () => {
     selectActiveRole(role);
     if (role === 'konselor') {
       navigate('/konselor', { replace: true });
+    } else if (role === 'verifikator') {
+      navigate('/verifikator', { replace: true });
+    } else if (role === 'penempatan') {
+      navigate('/penempatan-portal', { replace: true });
     } else {
       navigate(`/detail-pegawai/${loggedNip}`, { replace: true });
     }
   };
 
   if (status === 'choose_role') {
+    const activeRolesList = ['Pegawai'];
+    if (roleFlags.isKonselor) activeRolesList.push('Konselor Manajemen Talenta');
+    if (roleFlags.isVerifikator) activeRolesList.push('Verifikator Pengajuan');
+    if (roleFlags.hasPenempatanAccess) activeRolesList.push('Pengelola Penempatan Talenta');
+
     return (
       <div className="flex items-center justify-center min-h-screen bg-gray-100 dark:bg-gray-900 p-4">
-        <div className="w-full max-w-xl bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden">
+        <div className="w-full max-w-3xl bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-lg overflow-hidden">
           <div className="px-6 py-5 border-b border-gray-200 dark:border-gray-700">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-sm font-semibold bg-teal-50 dark:bg-teal-900/30 text-teal-700 dark:text-teal-300 mb-2">
               <i className="fas fa-check-circle" />
@@ -144,7 +167,7 @@ const SSOLogin = () => {
               Pilih Peran Masuk
             </h2>
             <p className="mt-1 text-sm text-gray-600 dark:text-gray-400">
-              Akun Anda terdaftar sebagai Pegawai sekaligus Konselor Manajemen Talenta. Pilih ruang kerja yang ingin dibuka:
+              Akun Anda terdaftar sebagai {activeRolesList.join(', ')}. Pilih ruang kerja yang ingin dibuka:
             </p>
           </div>
 
@@ -171,27 +194,77 @@ const SSOLogin = () => {
               </span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => handleChooseRole('konselor')}
-              className="group text-left p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-[#3085d6] dark:hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-900/20 transition-all cursor-pointer flex flex-col justify-between gap-4"
-            >
-              <div>
-                <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
-                  <i className="fas fa-user-tie text-lg" />
+            {roleFlags.isKonselor && (
+              <button
+                type="button"
+                onClick={() => handleChooseRole('konselor')}
+                className="group text-left p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-[#3085d6] dark:hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-900/20 transition-all cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <i className="fas fa-user-tie text-lg" />
+                  </div>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                    Sebagai Konselor
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Kelola persetujuan konseling, jawab pertanyaan pegawai, formulir diagnosa, dan jadwal Anda.
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-gray-900 dark:text-white">
-                  Sebagai Konselor
-                </h3>
-                <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
-                  Kelola persetujuan konseling, jawab pertanyaan pegawai, dan atur jadwal Anda.
-                </p>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3085d6] dark:text-blue-300">
-                <span>Buka Portal Konselor</span>
-                <i className="fas fa-arrow-right text-sm group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </button>
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3085d6] dark:text-blue-300">
+                  <span>Buka Portal Konselor</span>
+                  <i className="fas fa-arrow-right text-sm group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </button>
+            )}
+
+            {roleFlags.isVerifikator && (
+              <button
+                type="button"
+                onClick={() => handleChooseRole('verifikator')}
+                className="group text-left p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-[#3085d6] dark:hover:border-blue-500 hover:bg-blue-50/60 dark:hover:bg-blue-900/20 transition-all cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <i className="fas fa-user-check text-lg" />
+                  </div>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                    Sebagai Verifikator Pengajuan
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Tinjau dan berikan persetujuan pengajuan penilaian sesuai indikator yang ditugaskan.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#3085d6] dark:text-blue-300">
+                  <span>Buka Portal Verifikator</span>
+                  <i className="fas fa-arrow-right text-sm group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </button>
+            )}
+
+            {roleFlags.hasPenempatanAccess && (
+              <button
+                type="button"
+                onClick={() => handleChooseRole('penempatan')}
+                className="group text-left p-5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-teal-500 dark:hover:border-teal-500 hover:bg-teal-50/40 dark:hover:bg-teal-900/10 transition-all cursor-pointer flex flex-col justify-between gap-4"
+              >
+                <div>
+                  <div className="w-11 h-11 rounded-xl bg-teal-50 dark:bg-teal-900/30 text-teal-600 dark:text-teal-400 flex items-center justify-center mb-3 group-hover:scale-105 transition-transform">
+                    <i className="fas fa-sitemap text-lg" />
+                  </div>
+                  <h3 className="text-base font-bold text-gray-900 dark:text-white">
+                    Sebagai Pengelola Penempatan Talenta
+                  </h3>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                    Akses halaman Rencana Suksesi, Approval Suksesor, atau Penetapan Talenta sesuai wewenang Anda.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-teal-700 dark:text-teal-300">
+                  <span>Buka Portal Penempatan</span>
+                  <i className="fas fa-arrow-right text-sm group-hover:translate-x-0.5 transition-transform" />
+                </span>
+              </button>
+            )}
           </div>
         </div>
       </div>

@@ -17,6 +17,7 @@ import {
   fetchKonselingRekamanBlobUrl,
   fetchPortalJadwals,
   fetchPortalKonselings,
+  fetchPortalUnitPegawais,
   syncPortalJadwals,
   updatePortalKonselingStatus,
   uploadPortalCatatanAttachment,
@@ -24,6 +25,9 @@ import {
   uploadPortalQuestionAttachment,
 } from "../services/apiService";
 import FormulirDiagnosaModal from "../components/FormulirDiagnosaModal";
+import CustomSelect from "../components/CustomSelect";
+import IconButton from "../components/IconButton";
+import RoleSwitcher from "../components/RoleSwitcher";
 import { generateFormulirDiagnosaPdf } from "../utils/diagnosaPdfGenerator";
 
 const DAYS = [
@@ -94,7 +98,7 @@ const Avatar = ({ src, name, size = "md" }) => {
 };
 
 const KonselorPortal = () => {
-  const { user, konselorProfile, selectActiveRole, logout } = useAuth();
+  const { user, konselorProfile, logout } = useAuth();
   const navigate = useNavigate();
 
   const [mainMenu, setMainMenu] = useState("konseling"); // 'konseling' | 'jadwal'
@@ -149,9 +153,41 @@ const KonselorPortal = () => {
   const [unavailAlasan, setUnavailAlasan] = useState("");
   const [savingUnavail, setSavingUnavail] = useState(false);
 
+  // Menu 3: Pegawai Unit
+  const [unitPegawais, setUnitPegawais] = useState([]);
+  const [unitPegawaiUnits, setUnitPegawaiUnits] = useState([]);
+  const [loadingUnitPegawais, setLoadingUnitPegawais] = useState(false);
+  const [unitSearchQ, setUnitSearchQ] = useState("");
+  const [unitFilterId, setUnitFilterId] = useState("");
+  const [unitKotakFilter, setUnitKotakFilter] = useState("");
+
   useEffect(() => {
     document.title = "Portal Konselor Talenta | SIMANTAP";
   }, []);
+
+  const loadUnitPegawais = useCallback(async () => {
+    if (!user?.nip) return;
+    try {
+      setLoadingUnitPegawais(true);
+      const res = await fetchPortalUnitPegawais(user.nip, {
+        q: unitSearchQ.trim(),
+        unit_id: unitFilterId,
+        kotak_talenta: unitKotakFilter,
+      });
+      setUnitPegawais(res?.data?.pegawais || []);
+      setUnitPegawaiUnits(res?.data?.unit_kerjas || []);
+    } catch (err) {
+      console.error("Failed to fetch unit pegawais:", err);
+    } finally {
+      setLoadingUnitPegawais(false);
+    }
+  }, [user?.nip, unitSearchQ, unitFilterId, unitKotakFilter]);
+
+  useEffect(() => {
+    if (mainMenu === "pegawai") {
+      loadUnitPegawais();
+    }
+  }, [mainMenu, loadUnitPegawais]);
 
   const loadKonselings = useCallback(async () => {
     if (!user?.nip) return;
@@ -718,26 +754,16 @@ const KonselorPortal = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                selectActiveRole("pegawai");
-                navigate(`/detail-pegawai/${user?.nip}`);
-              }}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
-            >
-              <i className="fas fa-user" />
-              <span>Beralih ke Mode Pegawai</span>
-            </button>
-            <button
-              type="button"
+          <div className="flex flex-wrap items-center gap-2.5">
+            <RoleSwitcher />
+            <IconButton
               onClick={logout}
-              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+              variant="danger"
+              size="lg"
             >
-              <i className="fas fa-right-from-bracket" />
+              <i className="fas fa-right-from-bracket mr-2" />
               <span>Keluar</span>
-            </button>
+            </IconButton>
           </div>
         </div>
       </header>
@@ -797,6 +823,18 @@ const KonselorPortal = () => {
               <i className="fas fa-calendar-alt text-sm" />
               <span>Jadwal Konseling</span>
             </button>
+            <button
+              type="button"
+              onClick={() => setMainMenu("pegawai")}
+              className={`px-4 py-2 rounded-lg text-sm font-semibold transition-colors cursor-pointer flex items-center gap-2 ${
+                mainMenu === "pegawai"
+                  ? "bg-white dark:bg-gray-800 text-gray-900 dark:text-white shadow-xs"
+                  : "text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white"
+              }`}
+            >
+              <i className="fas fa-users text-sm" />
+              <span>Pegawai Unit</span>
+            </button>
           </div>
         </div>
 
@@ -836,7 +874,7 @@ const KonselorPortal = () => {
                   value={searchQ}
                   onChange={(e) => setSearchQ(e.target.value)}
                   placeholder="Cari nama pegawai, NIP, atau keperluan..."
-                  className="w-full lg:w-72 pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+                  className="w-full lg:w-72 pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
               </div>
             </div>
@@ -1434,43 +1472,43 @@ const KonselorPortal = () => {
                       <div className="flex flex-wrap items-center gap-2">
                         {selectedKonseling.status === "Diajukan" && (
                           <>
-                            <button
-                              type="button"
+                            <IconButton
                               onClick={() => handleStatusChange("Ditolak")}
                               disabled={updatingStatus}
-                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 transition-colors cursor-pointer"
+                              variant="danger"
+                              size="lg"
                             >
                               Tolak
-                            </button>
-                            <button
-                              type="button"
+                            </IconButton>
+                            <IconButton
                               onClick={() => handleStatusChange("Diterima")}
                               disabled={updatingStatus}
-                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white transition-colors cursor-pointer"
+                              variant="primary"
+                              size="lg"
                             >
                               Terima Pengajuan
-                            </button>
+                            </IconButton>
                           </>
                         )}
 
                         {selectedKonseling.status === "Diterima" && (
                           <>
-                            <button
-                              type="button"
+                            <IconButton
                               onClick={() => handleStatusChange("Dibatalkan")}
                               disabled={updatingStatus}
-                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-200 dark:hover:bg-gray-600 transition-colors cursor-pointer"
+                              variant="default"
+                              size="lg"
                             >
                               Batalkan
-                            </button>
-                            <button
-                              type="button"
+                            </IconButton>
+                            <IconButton
                               onClick={() => handleStatusChange("Selesai")}
                               disabled={updatingStatus}
-                              className="px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors cursor-pointer"
+                              variant="success"
+                              size="lg"
                             >
                               Tandai Selesai
-                            </button>
+                            </IconButton>
                           </>
                         )}
                       </div>
@@ -1480,7 +1518,7 @@ const KonselorPortal = () => {
               </div>
             </div>
           </div>
-        ) : (
+        ) : mainMenu === "jadwal" ? (
           /* MENU 2: JADWAL KONSELING */
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
             {/* Left: Weekly Recurring Availability */}
@@ -1494,15 +1532,16 @@ const KonselorPortal = () => {
                     Atur hari dan rentang jam Anda tersedia untuk sesi konsultasi (otomatis dibagi per 1 jam).
                   </p>
                 </div>
-                <button
-                  type="button"
+                <IconButton
                   onClick={handleSaveJadwals}
                   disabled={savingJadwals || loadingJadwals}
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs cursor-pointer disabled:opacity-50 flex-shrink-0"
+                  variant="primary"
+                  size="lg"
+                  className="flex-shrink-0"
                 >
-                  {savingJadwals && <i className="fas fa-spinner fa-spin text-sm" />}
+                  {savingJadwals && <i className="fas fa-spinner fa-spin mr-2 text-sm" />}
                   <span>Simpan Jadwal</span>
-                </button>
+                </IconButton>
               </div>
 
               {loadingJadwals ? (
@@ -1679,7 +1718,7 @@ const KonselorPortal = () => {
                       onChange={(e) => setUnavailAlasan(e.target.value)}
                       maxLength={255}
                       placeholder="Contoh: Dinas Luar / Rapat Pimpinan"
-                      className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                      className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
                   </div>
 
@@ -1735,6 +1774,155 @@ const KonselorPortal = () => {
                 </div>
               </div>
             </div>
+          </div>
+        ) : (
+          /* MENU 3: DAFTAR PEGAWAI UNIT */
+          <div className="space-y-4">
+            <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 md:p-5 space-y-4">
+              <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-bold text-gray-900 dark:text-white">
+                    Pegawai di Bawah Unit Pengampuan
+                  </h2>
+                  <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
+                    Anda dapat melihat profil dan detail penilaian pegawai pada unit kerja yang Anda ampu tanpa menunggu pengajuan konseling.
+                  </p>
+                </div>
+                <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 self-start lg:self-center">
+                  <i className="fas fa-users" />
+                  <span>{unitPegawais.length} Pegawai</span>
+                </span>
+              </div>
+
+              {/* Filter Bar */}
+              <div className="grid grid-cols-1 md:grid-cols-12 gap-3">
+                <div className="md:col-span-5 relative">
+                  <i className="fas fa-search text-gray-400 text-sm absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={unitSearchQ}
+                    onChange={(e) => setUnitSearchQ(e.target.value)}
+                    placeholder="Cari nama, NIP, jabatan, atau unit..."
+                    className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                </div>
+                <div className="md:col-span-4">
+                  <CustomSelect
+                    value={unitFilterId}
+                    onChange={(val) => setUnitFilterId(val)}
+                    options={[
+                      { value: "", label: "Semua Unit Pengampuan" },
+                      ...unitPegawaiUnits.map((u) => ({
+                        value: u.peta_jabatan_id,
+                        label: u.unit_kerja,
+                      })),
+                    ]}
+                    placeholder="Semua Unit Pengampuan"
+                  />
+                </div>
+                <div className="md:col-span-3">
+                  <CustomSelect
+                    value={unitKotakFilter}
+                    onChange={(val) => setUnitKotakFilter(val)}
+                    options={[
+                      { value: "", label: "Semua Kotak Talenta" },
+                      ...[9, 8, 7, 6, 5, 4, 3, 2, 1].map((k) => ({
+                        value: String(k),
+                        label: `Kotak ${k}`,
+                      })),
+                    ]}
+                    placeholder="Semua Kotak Talenta"
+                  />
+                </div>
+              </div>
+            </div>
+
+            {loadingUnitPegawais ? (
+              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                <i className="fas fa-spinner fa-spin mr-2" /> Memuat daftar pegawai unit...
+              </div>
+            ) : unitPegawais.length === 0 ? (
+              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-10 text-center text-sm text-gray-500 dark:text-gray-400">
+                Tidak ada pegawai yang ditemukan pada filter ini.
+              </div>
+            ) : (
+              <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 text-sm font-semibold text-gray-600 dark:text-gray-300">
+                        <th className="py-3.5 px-4">Pegawai</th>
+                        <th className="py-3.5 px-4">Jabatan &amp; Unit Organisasi</th>
+                        <th className="py-3.5 px-4">Unit Pengampuan</th>
+                        <th className="py-3.5 px-4 text-center">Kotak Talenta</th>
+                        <th className="py-3.5 px-4 text-right">Aksi</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-gray-200 dark:divide-gray-700 text-sm">
+                      {unitPegawais.map((p) => {
+                        const kotak = p.penilaian?.kotak_talenta;
+                        return (
+                          <tr
+                            key={p.id || p.nip}
+                            className="hover:bg-gray-50/80 dark:hover:bg-gray-700/30 transition-colors"
+                          >
+                            <td className="py-3.5 px-4">
+                              <div className="flex items-center gap-3">
+                                <Avatar src={p.avatar} name={p.name} size="md" />
+                                <div className="min-w-0">
+                                  <div className="font-semibold text-gray-900 dark:text-white truncate">
+                                    {p.name}
+                                  </div>
+                                  <div className="text-sm text-gray-500 dark:text-gray-400 font-mono">
+                                    {p.nip}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              <div className="font-medium text-gray-900 dark:text-white">
+                                {p.jabatan_name || "-"}
+                              </div>
+                              <div className="text-sm text-gray-500 dark:text-gray-400">
+                                {p.unit_organisasi_name || "-"}
+                              </div>
+                            </td>
+                            <td className="py-3.5 px-4">
+                              {p.assigned_unit ? (
+                                <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-sm font-medium bg-gray-100 dark:bg-gray-700 text-gray-700 dark:text-gray-200">
+                                  {p.assigned_unit}
+                                </span>
+                              ) : (
+                                <span className="text-gray-400">-</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-center">
+                              {kotak ? (
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200">
+                                  Kotak {kotak}
+                                </span>
+                              ) : (
+                                <span className="text-gray-400">-</span>
+                              )}
+                            </td>
+                            <td className="py-3.5 px-4 text-right">
+                              <button
+                                type="button"
+                                onClick={() => navigate(`/detail-pegawai/${p.nip}`)}
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                              >
+                                <i className="fas fa-id-card" />
+                                <span>Lihat Detail</span>
+                              </button>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

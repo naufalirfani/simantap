@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import { PRIMARY_COLORS } from "../config/colors";
+import CustomSelect from "./CustomSelect";
+import IconButton from "./IconButton";
 import {
   fetchIndikators,
   fetchKonselingDiagnosa,
@@ -579,7 +581,7 @@ const FormulirDiagnosaModal = ({
                           type="text"
                           value={formData.bagian1.nama_pegawai}
                           onChange={(e) => updateBagian1("nama_pegawai", e.target.value)}
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -591,7 +593,7 @@ const FormulirDiagnosaModal = ({
                           value={formData.bagian1.standar_level_target}
                           onChange={(e) => updateBagian1("standar_level_target", e.target.value)}
                           placeholder="Contoh: Level 3 (Analis SDM Aparatur Ahli Muda)"
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -602,7 +604,7 @@ const FormulirDiagnosaModal = ({
                           type="text"
                           value={formData.bagian1.nip_golongan}
                           onChange={(e) => updateBagian1("nip_golongan", e.target.value)}
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -610,14 +612,14 @@ const FormulirDiagnosaModal = ({
                           <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                             Asal Instrumen Asesmen
                           </label>
-                          <select
+                          <CustomSelect
                             value={formData.bagian1.asal_instrumen}
-                            onChange={(e) => updateBagian1("asal_instrumen", e.target.value)}
-                            className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
-                          >
-                            <option value="BKN">BKN</option>
-                            <option value="BKD/Konsultan">BKD / Konsultan</option>
-                          </select>
+                            onChange={(val) => updateBagian1("asal_instrumen", val)}
+                            options={[
+                              { value: "BKN", label: "BKN" },
+                              { value: "BKD/Konsultan", label: "BKD / Konsultan" },
+                            ]}
+                          />
                         </div>
                         <div>
                           <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
@@ -639,7 +641,7 @@ const FormulirDiagnosaModal = ({
                           type="text"
                           value={formData.bagian1.jabatan_saat_ini}
                           onChange={(e) => updateBagian1("jabatan_saat_ini", e.target.value)}
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -651,7 +653,7 @@ const FormulirDiagnosaModal = ({
                           value={formData.bagian1.periode_idp}
                           onChange={(e) => updateBagian1("periode_idp", e.target.value)}
                           placeholder="Contoh: April - Desember 2026 (Siklus 1 Tahun)"
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -662,21 +664,21 @@ const FormulirDiagnosaModal = ({
                           type="text"
                           value={formData.bagian1.unit_kerja}
                           onChange={(e) => updateBagian1("unit_kerja", e.target.value)}
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
                         <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
                           Status Keselarasan Talenta
                         </label>
-                        <select
+                        <CustomSelect
                           value={formData.bagian1.status_keselarasan}
-                          onChange={(e) => updateBagian1("status_keselarasan", e.target.value)}
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
-                        >
-                          <option value="Selaras (Fit)">Selaras (Fit)</option>
-                          <option value="Perlu Penyesuaian">Perlu Penyesuaian</option>
-                        </select>
+                          onChange={(val) => updateBagian1("status_keselarasan", val)}
+                          options={[
+                            { value: "Selaras (Fit)", label: "Selaras (Fit)" },
+                            { value: "Perlu Penyesuaian", label: "Perlu Penyesuaian" },
+                          ]}
+                        />
                       </div>
                     </div>
                   </div>
@@ -748,7 +750,7 @@ const FormulirDiagnosaModal = ({
                                       updateBagian2Row(idx, "catatan_klinis", e.target.value)
                                     }
                                     placeholder="Observasi perilaku klinis..."
-                                    className="w-full px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                                    className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                                   />
                                 </td>
                               </tr>
@@ -853,7 +855,7 @@ const FormulirDiagnosaModal = ({
                                     updateBagian3Row(idx, "bukti_perilaku", e.target.value)
                                   }
                                   placeholder="Bukti perilaku dari laporan..."
-                                  className="w-full px-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                                  className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                                 />
                               </td>
                             </tr>
@@ -916,7 +918,7 @@ const FormulirDiagnosaModal = ({
                           value={formData.bagian4.kode_riasec}
                           onChange={(e) => updateBagian4("kode_riasec", e.target.value)}
                           placeholder="Contoh: S-I-C (Social - Investigative - Conventional)"
-                          className="w-full px-3.5 py-2.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -1048,7 +1050,7 @@ const FormulirDiagnosaModal = ({
                           type="text"
                           value={formData.pengesahan.tempat}
                           onChange={(e) => updatePengesahan("tempat", e.target.value)}
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -1072,7 +1074,7 @@ const FormulirDiagnosaModal = ({
                           onChange={(e) =>
                             updatePengesahan("jabatan_penandatangan", e.target.value)
                           }
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -1085,7 +1087,7 @@ const FormulirDiagnosaModal = ({
                           onChange={(e) =>
                             updatePengesahan("nama_penandatangan", e.target.value)
                           }
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -1098,7 +1100,7 @@ const FormulirDiagnosaModal = ({
                           onChange={(e) =>
                             updatePengesahan("nip_penandatangan", e.target.value)
                           }
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                       <div>
@@ -1111,7 +1113,7 @@ const FormulirDiagnosaModal = ({
                           onChange={(e) =>
                             updatePengesahan("jabatan_fungsional", e.target.value)
                           }
-                          className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                          className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
                     </div>
@@ -1435,22 +1437,23 @@ const FormulirDiagnosaModal = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <IconButton
               onClick={() => !saving && onClose()}
-              className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              variant="default"
+              size="lg"
+              disabled={saving}
             >
               Tutup
-            </button>
-            <button
-              type="button"
+            </IconButton>
+            <IconButton
               onClick={handleSave}
               disabled={saving || loading}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#3085d6] hover:bg-[#2573c2] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              variant="blue"
+              size="lg"
             >
-              {saving && <i className="fas fa-spinner fa-spin" />}
+              {saving && <i className="fas fa-spinner fa-spin mr-2" />}
               <span>Simpan Formulir Diagnosa</span>
-            </button>
+            </IconButton>
           </div>
         </div>
       </div>

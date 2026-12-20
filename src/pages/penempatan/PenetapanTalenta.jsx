@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import Breadcrumb from "../../components/Breadcrumb";
+import IconButton from "../../components/IconButton";
 import { PRIMARY_COLORS } from "../../config/colors";
 import {
   fetchRencanaSuksesiList,
@@ -182,7 +183,7 @@ const PenetapanTalenta = () => {
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="Cari nama talenta, NIP, jabatan, atau Nomor SK..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
           <div className="text-sm text-gray-500 dark:text-gray-400">
@@ -352,7 +353,7 @@ const PenetapanTalenta = () => {
                   value={nomorSk}
                   onChange={(e) => setNomorSk(e.target.value)}
                   placeholder="Contoh: SK-821.2/124/SETJEN/2026"
-                  className="w-full px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white disabled:opacity-60"
+                  className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-gray-100 disabled:dark:bg-gray-600 disabled:text-gray-500 disabled:dark:text-gray-300 disabled:cursor-not-allowed"
                 />
               </div>
 
@@ -401,23 +402,24 @@ const PenetapanTalenta = () => {
             </form>
 
             <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex justify-end gap-3">
-              <button
-                type="button"
+              <IconButton
                 onClick={() => !saving && setSelectedItem(null)}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                variant="default"
+                size="lg"
+                disabled={saving}
               >
                 Tutup
-              </button>
+              </IconButton>
               {selectedItem.status === "Disetujui" && (
-                <button
-                  type="button"
+                <IconButton
                   onClick={handleTetapkan}
                   disabled={saving}
-                  className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                  variant="primary"
+                  size="lg"
                 >
-                  {saving && <i className="fas fa-spinner fa-spin" />}
+                  {saving && <i className="fas fa-spinner fa-spin mr-2" />}
                   <span>Tetapkan Talenta</span>
-                </button>
+                </IconButton>
               )}
             </div>
           </div>

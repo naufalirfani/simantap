@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Swal from "sweetalert2";
 import Breadcrumb from "../../components/Breadcrumb";
+import IconButton from "../../components/IconButton";
+import CustomSelect from "../../components/CustomSelect";
 import { PRIMARY_COLORS } from "../../config/colors";
 import {
   createKonselor,
@@ -397,14 +399,15 @@ const KonselorManajemenTalenta = () => {
           </p>
         </div>
 
-        <button
-          type="button"
+        <IconButton
           onClick={() => openCreateModal()}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-sm transition-colors cursor-pointer flex-shrink-0"
+          variant="primary"
+          size="lg"
+          className="flex-shrink-0"
         >
-          <i className="fas fa-user-plus text-sm" />
+          <i className="fas fa-user-plus mr-2 text-sm" />
           <span>Tetapkan Konselor</span>
-        </button>
+        </IconButton>
       </div>
 
       {/* Unified Coverage Summary Strip */}
@@ -553,7 +556,7 @@ const KonselorManajemenTalenta = () => {
                     ? "Cari nama, NIP, atau unit..."
                     : "Cari unit kerja atau konselor..."
                 }
-                className="w-full sm:w-64 pl-8 pr-8 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
+                className="w-full sm:w-64 pl-8 pr-8 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 placeholder-gray-400 dark:placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
               {searchQuery && (
                 <button
@@ -567,32 +570,29 @@ const KonselorManajemenTalenta = () => {
             </div>
 
             {activeTab === "konselor" ? (
-              <select
+              <CustomSelect
                 value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value)}
-                className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
-              >
-                <option value="">Semua Status</option>
-                <option value="aktif">Aktif</option>
-                <option value="nonaktif">Nonaktif</option>
-              </select>
+                onChange={(val) => setStatusFilter(val)}
+                className="w-44"
+                options={[
+                  { value: "", label: "Semua Status" },
+                  { value: "aktif", label: "Aktif" },
+                  { value: "nonaktif", label: "Nonaktif" },
+                ]}
+                placeholder="Semua Status"
+              />
             ) : (
-              <select
+              <CustomSelect
                 value={coverageFilter}
-                onChange={(e) => setCoverageFilter(e.target.value)}
-                className="px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
-              >
-                <option value="all">Semua Unit ({unitOptions.length})</option>
-                <option value="eselon_2">
-                  Unit Eselon II ({stats.eselon_2_total})
-                </option>
-                <option value="kantor_daerah">
-                  Kantor Daerah ({stats.kantor_daerah_total})
-                </option>
-                <option value="uncovered">
-                  Belum Ada Konselor ({uncoveredCount})
-                </option>
-              </select>
+                onChange={(val) => setCoverageFilter(val)}
+                className="w-56"
+                options={[
+                  { value: "all", label: `Semua Unit (${unitOptions.length})` },
+                  { value: "eselon_2", label: `Unit Eselon II (${stats.eselon_2_total})` },
+                  { value: "kantor_daerah", label: `Kantor Daerah (${stats.kantor_daerah_total})` },
+                  { value: "uncovered", label: `Belum Ada Konselor (${uncoveredCount})` },
+                ]}
+              />
             )}
           </div>
         </div>
@@ -625,14 +625,15 @@ const KonselorManajemenTalenta = () => {
                   : "Ubah kata kunci pencarian atau filter status untuk melihat data lainnya."}
               </p>
               {konselors.length === 0 && (
-                <button
-                  type="button"
+                <IconButton
                   onClick={() => openCreateModal()}
-                  className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-medium cursor-pointer"
+                  variant="primary"
+                  size="lg"
+                  className="mt-4"
                 >
-                  <i className="fas fa-plus text-sm" />
+                  <i className="fas fa-plus mr-2 text-sm" />
                   <span>Tetapkan Konselor Pertama</span>
-                </button>
+                </IconButton>
               )}
             </div>
           ) : (
@@ -1029,7 +1030,7 @@ const KonselorManajemenTalenta = () => {
                           value={pegawaiSearch}
                           onChange={(e) => setPegawaiSearch(e.target.value)}
                           placeholder="Ketik nama atau NIP pegawai..."
-                          className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
+                          className="w-full pl-8 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                         />
                       </div>
 
@@ -1146,7 +1147,7 @@ const KonselorManajemenTalenta = () => {
                       value={unitSearch}
                       onChange={(e) => setUnitSearch(e.target.value)}
                       placeholder="Cari unit Eselon II atau Kantor Daerah..."
-                      className="w-full pl-8 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500/40 focus:border-teal-500"
+                      className="w-full pl-8 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                     />
                   </div>
 
@@ -1298,25 +1299,25 @@ const KonselorManajemenTalenta = () => {
 
             {/* Modal Footer */}
             <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex items-center justify-end gap-3">
-              <button
-                type="button"
+              <IconButton
                 onClick={closeModal}
                 disabled={saving}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer disabled:opacity-50"
+                variant="default"
+                size="lg"
               >
                 Batal
-              </button>
-              <button
-                type="button"
+              </IconButton>
+              <IconButton
                 onClick={handleSubmit}
                 disabled={saving}
-                className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold shadow-xs cursor-pointer disabled:opacity-50"
+                variant="primary"
+                size="lg"
               >
-                {saving && <i className="fas fa-spinner fa-spin text-sm" />}
+                {saving && <i className="fas fa-spinner fa-spin mr-2 text-sm" />}
                 <span>
                   {editingKonselor ? "Simpan Perubahan" : "Tetapkan Konselor"}
                 </span>
-              </button>
+              </IconButton>
             </div>
           </div>
         </div>

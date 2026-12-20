@@ -476,11 +476,18 @@ const PengajuanPenilaianModal = ({
               </div>
 
               {isSertifikasi ? (
-                /* Pilih Sertifikasi dari Riwayat Sertifikasi */
+                /* Pilih Sertifikasi Keahlian dari Riwayat Sertifikasi */
                 <div className="space-y-3">
+                  <div className="flex items-start gap-2.5 rounded-lg border border-blue-200 dark:border-blue-800 bg-blue-50 dark:bg-blue-900 px-3.5 py-2.5 text-sm text-[#3085d6] dark:text-blue-200">
+                    <i className="fas fa-info-circle mt-0.5 flex-shrink-0" />
+                    <p>
+                      Pengajuan pada subindikator ini <strong>khusus untuk Sertifikasi Keahlian</strong>.
+                    </p>
+                  </div>
+
                   <div>
                     <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                      Pilih Sertifikasi <span className="text-red-500">*</span>
+                      Pilih Sertifikasi Keahlian <span className="text-red-500">*</span>
                     </label>
                     <SearchableSelect
                       value={
@@ -502,18 +509,21 @@ const PengajuanPenilaianModal = ({
                       options={sertifikasiOptions}
                       placeholder={
                         sertifikasiOptions.length === 0
-                          ? "Tidak ada data riwayat sertifikasi"
-                          : "Pilih sertifikasi yang akan diajukan"
+                          ? "Tidak ada data riwayat sertifikasi keahlian"
+                          : "Pilih sertifikasi keahlian yang akan diajukan"
                       }
                       disabled={sertifikasiOptions.length === 0}
                     />
                     {sertifikasiOptions.length === 0 && (
-                      <p className="text-sm text-amber-600 dark:text-amber-400 mt-1">
-                        Belum ada data riwayat sertifikasi dari hasil sinkronisasi.
-                      </p>
+                      <div className="mt-2 flex items-start gap-2.5 rounded-lg border border-amber-200 dark:border-amber-800/60 bg-amber-50/80 dark:bg-amber-900/20 px-3.5 py-2.5 text-sm text-amber-800 dark:text-amber-300">
+                        <i className="fas fa-exclamation-triangle mt-0.5 flex-shrink-0 text-amber-600 dark:text-amber-400" />
+                        <p>
+                          Belum ada data riwayat sertifikasi keahlian dari hasil sinkronisasi. Silakan unggah data sertifikasi Anda melalui <strong>SIASN</strong> terlebih dahulu, lalu lakukan <strong>Sinkronisasi Data</strong>.
+                        </p>
+                      </div>
                     )}
                   </div>
-                  <div className="flex items-start gap-2.5 rounded-lg border border-teal-200 bg-teal-50/80 px-3.5 py-2.5 text-xs text-teal-800 dark:border-teal-800/60 dark:bg-teal-900/20 dark:text-teal-200">
+                  <div className="flex items-start gap-2.5 rounded-lg border border-teal-200 bg-teal-50/80 px-3.5 py-2.5 text-sm text-teal-800 dark:border-teal-800/60 dark:bg-teal-900/20 dark:text-teal-200">
                     <i className="fas fa-calculator mt-0.5 text-teal-600 dark:text-teal-400" />
                     <p>
                       Instrumen dan nilai akan <strong>dihitung secara otomatis</strong> berdasarkan akumulasi sertifikasi &amp; diklat yang memenuhi syarat saat pengajuan disetujui Admin.
@@ -616,7 +626,7 @@ const PengajuanPenilaianModal = ({
                         value={institusiPenyelenggara}
                         onChange={(e) => setInstitusiPenyelenggara(e.target.value)}
                         placeholder="Masukkan institusi penyelenggara (contoh: Kementerian PANRB, BKN, dsb.)"
-                        className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg dark:bg-gray-700 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                        className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
                       />
                     </div>
                   ) : (

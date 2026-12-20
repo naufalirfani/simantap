@@ -2,6 +2,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import PropTypes from "prop-types";
 import QuadrantRecommendation from "./QuadrantRecommendation";
 import IconButton from "./IconButton";
+import CustomSelect from "./CustomSelect";
 
 function EmployeeListModal({
   isOpen,
@@ -309,7 +310,7 @@ function EmployeeTableView({
             placeholder="Cari nama, NIP, jabatan, unit kerja..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-teal-500 focus:border-teal-500 dark:text-white transition-all shadow-sm"
+            className="w-full pl-11 pr-4 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
           />
           <i
             className="fas fa-search absolute left-3.5 top-3 h-5 w-5 text-gray-400 dark:text-gray-500"
@@ -322,27 +323,17 @@ function EmployeeTableView({
               <label className="text-sm font-medium text-gray-700 dark:text-gray-300 whitespace-nowrap">
                 Tampilkan:
               </label>
-              <div className="relative">
-                <select
-                  value={itemsPerPage}
-                  onChange={handleItemsPerPageChange}
-                  className="appearance-none bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg pl-4 pr-10 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-200 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 cursor-pointer transition-all shadow-sm hover:bg-gray-50 dark:hover:bg-gray-600 [&>option]:bg-white [&>option]:dark:bg-gray-700 [&>option]:py-2 [&>option]:px-4 [&>option]:text-gray-900 [&>option]:dark:text-gray-100"
-                >
-                  {[10, 25, 50, 100].map((option) => (
-                    <option
-                      key={option}
-                      value={option}
-                      className="py-2 px-4 hover:bg-teal-500/10 dark:hover:bg-gray-600"
-                    >
-                      {option}
-                    </option>
-                  ))}
-                </select>
-                <i
-                  className="fas fa-chevron-down absolute right-3 top-3 h-5 w-5 text-gray-400 pointer-events-none"
-                  aria-hidden="true"
-                />
-              </div>
+              <CustomSelect
+                value={itemsPerPage}
+                onChange={(val) =>
+                  handleItemsPerPageChange({ target: { value: val } })
+                }
+                className="w-24"
+                options={[10, 25, 50, 100].map((option) => ({
+                  value: option,
+                  label: String(option),
+                }))}
+              />
               <span className="text-sm font-medium text-gray-700 dark:text-gray-300">
                 data
               </span>

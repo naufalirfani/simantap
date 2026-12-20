@@ -310,10 +310,7 @@ const Instrumen = () => {
                   placeholder="Cari instrumen, subindikator, skor..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-11 pr-4 py-2.5 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 dark:text-white transition-all shadow-sm"
-                  style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
-                  onFocus={(e) => e.target.style.borderColor = PRIMARY_COLORS.teal}
-                  onBlur={(e) => e.target.style.borderColor = ''}
+                  className="w-full pl-11 pr-4 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                 />
                 <svg
                   className="absolute left-3.5 top-3 h-5 w-5 text-gray-400 dark:text-gray-500"
@@ -547,10 +544,7 @@ const Instrumen = () => {
                       onChange={(e) =>
                         setFormData({ ...formData, instrumen: e.target.value })
                       }
-                      className="block w-full px-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg shadow-sm focus:outline-none focus:ring-2 bg-white dark:bg-gray-700 text-gray-900 dark:text-white transition-all"
-                      style={{ '--tw-ring-color': PRIMARY_COLORS.teal }}
-                      onFocus={(e) => e.target.style.borderColor = PRIMARY_COLORS.teal}
-                      onBlur={(e) => e.target.style.borderColor = ''}
+                      className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 transition-colors"
                       placeholder="Masukkan instrumen"
                     />
                   </div>

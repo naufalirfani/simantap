@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import Swal from "sweetalert2";
 import SearchableSelect from "./SearchableSelect";
+import IconButton from "./IconButton";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
   bulkResolveLampiranAsesmen,
@@ -304,7 +305,7 @@ const BulkUploadLampiranModal = ({ isOpen, onClose, onSuccess }) => {
                   }}
                   disabled={uploading}
                   placeholder="Contoh: Asesmen Kompetensi BKN 2026"
-                  className="w-full px-3.5 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white"
+                  className="w-full px-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500 disabled:bg-gray-100 disabled:dark:bg-gray-600 disabled:cursor-not-allowed"
                 />
               </div>
             </div>
@@ -445,22 +446,23 @@ const BulkUploadLampiranModal = ({ isOpen, onClose, onSuccess }) => {
             Jika pegawai &amp; nama asesmen sudah ada, file lama akan diperbarui otomatis.
           </span>
           <div className="flex items-center gap-3">
-            <button
-              type="button"
+            <IconButton
               onClick={() => !uploading && onClose()}
-              className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+              variant="default"
+              size="lg"
+              disabled={uploading}
             >
               Batal
-            </button>
-            <button
-              type="button"
+            </IconButton>
+            <IconButton
               onClick={handleUploadAll}
               disabled={uploading || resolving || mappedCount === 0}
-              className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-[#3085d6] hover:bg-[#2573c2] text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+              variant="blue"
+              size="lg"
             >
-              {uploading && <i className="fas fa-spinner fa-spin" />}
+              {uploading && <i className="fas fa-spinner fa-spin mr-2" />}
               <span>Upload Lampiran ({mappedCount})</span>
-            </button>
+            </IconButton>
           </div>
         </div>
       </div>

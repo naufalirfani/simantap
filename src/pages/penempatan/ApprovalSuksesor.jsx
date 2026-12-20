@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import Breadcrumb from "../../components/Breadcrumb";
+import IconButton from "../../components/IconButton";
 import { PRIMARY_COLORS } from "../../config/colors";
 import {
   approveRencanaSuksesi,
@@ -238,7 +239,7 @@ const ApprovalSuksesor = () => {
               value={searchQ}
               onChange={(e) => setSearchQ(e.target.value)}
               placeholder="Cari jabatan, unit kerja, atau kandidat..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-900 text-gray-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500/40"
+              className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
             />
           </div>
           <button
@@ -450,32 +451,33 @@ const ApprovalSuksesor = () => {
             </div>
 
             <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex flex-wrap justify-end gap-3">
-              <button
-                type="button"
+              <IconButton
                 onClick={() => !saving && setSelectedItem(null)}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                variant="default"
+                size="lg"
+                disabled={saving}
               >
                 Tutup
-              </button>
+              </IconButton>
               {selectedItem.status === "Menunggu Approval" && (
                 <>
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={handleReject}
                     disabled={saving}
-                    className="px-4 py-2 rounded-lg text-sm font-semibold bg-red-50 dark:bg-red-900/30 text-red-600 dark:text-red-300 hover:bg-red-100 dark:hover:bg-red-900/50 cursor-pointer disabled:opacity-50"
+                    variant="danger"
+                    size="lg"
                   >
                     Tolak
-                  </button>
-                  <button
-                    type="button"
+                  </IconButton>
+                  <IconButton
                     onClick={handleApprove}
                     disabled={saving}
-                    className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-teal-600 hover:bg-teal-700 text-white text-sm font-semibold cursor-pointer disabled:opacity-50"
+                    variant="primary"
+                    size="lg"
                   >
-                    {saving && <i className="fas fa-spinner fa-spin" />}
+                    {saving && <i className="fas fa-spinner fa-spin mr-2" />}
                     <span>Setujui Suksesor</span>
-                  </button>
+                  </IconButton>
                 </>
               )}
             </div>

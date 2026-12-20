@@ -23,6 +23,7 @@ import EmployeeCountBox from "../components/EmployeeCountBox";
 import EmployeeListModal from "../components/EmployeeListModal";
 import DashboardKotakLogSection from "../components/DashboardKotakLogSection";
 import Breadcrumb from "../components/Breadcrumb";
+import KotakCutoffBanner from "../components/KotakCutoffBanner";
 import IconButton from "../components/IconButton";
 import SearchableSelect from "../components/SearchableSelect";
 import {
@@ -1844,6 +1845,9 @@ const Dashboard = () => {
         </div>
       </div>
 
+      {/* Pemberitahuan Cut-off Perhitungan Kotak Talenta */}
+      <KotakCutoffBanner isAdminView />
+
       {/* Statistik Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-6 mb-8">
         {/* Total Pegawai */}
@@ -2116,7 +2120,7 @@ const Dashboard = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Cari berdasarkan nama atau NIP..."
-                  className="w-full pl-9 pr-4 py-2 border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-800 text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-400 text-sm"
+                  className="w-full pl-9 pr-4 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 placeholder-gray-400 dark:placeholder-gray-300 focus:outline-none focus:ring-2 focus:ring-teal-500"
                 />
                 {searchQuery && (
                   <button

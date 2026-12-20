@@ -2357,6 +2357,20 @@ export const fetchPortalKonselings = async (nip, { status = "", q = "" } = {}) =
   });
 };
 
+export const fetchPortalUnitPegawais = async (
+  nip,
+  { q = "", unit_id = "", kotak_talenta = "" } = {}
+) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (unit_id) params.set("unit_id", unit_id);
+  if (kotak_talenta) params.set("kotak_talenta", kotak_talenta);
+  const qs = params.toString();
+  return portalRequest(`/api/konselor-portal/pegawais${qs ? `?${qs}` : ""}`, nip, {
+    method: "GET",
+  });
+};
+
 export const checkPortalPegawaiAccess = async (counselorNip, targetPegawaiNip) =>
   portalRequest(
     `/api/konselor-portal/pegawai/${encodeURIComponent(targetPegawaiNip)}/access`,
@@ -2676,4 +2690,76 @@ export const tetapkanRencanaSuksesi = async (id, payload) =>
 export const deleteRencanaSuksesi = async (id) =>
   konselorRequest(`/api/rencana-suksesi/${id}`, {
     method: "DELETE",
+  });
+
+/**
+ * Verifikator Pengajuan & Akses Penempatan Talenta APIs
+ */
+export const fetchVerifikatorPengajuans = async ({ q = "", status = "" } = {}) => {
+  const params = new URLSearchParams();
+  if (q) params.set("q", q);
+  if (status) params.set("status", status);
+  const qs = params.toString();
+  return konselorRequest(`/api/verifikator-pengajuans${qs ? `?${qs}` : ""}`, {
+    method: "GET",
+  });
+};
+
+export const fetchVerifikatorIndikatorOptions = async () =>
+  konselorRequest("/api/verifikator-pengajuans/indikator-options", {
+    method: "GET",
+  });
+
+export const checkVerifikatorByNip = async (nip) =>
+  konselorRequest(`/api/verifikator-pengajuans/by-nip/${encodeURIComponent(nip)}`, {
+    method: "GET",
+  });
+
+export const createVerifikatorPengajuan = async (payload) =>
+  konselorRequest("/api/verifikator-pengajuans", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const updateVerifikatorPengajuan = async (id, payload) =>
+  konselorRequest(`/api/verifikator-pengajuans/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+
+export const deleteVerifikatorPengajuan = async (id) =>
+  konselorRequest(`/api/verifikator-pengajuans/${id}`, {
+    method: "DELETE",
+  });
+
+export const fetchVerifikatorPortalPengajuans = async (nip, { status = "", indikator_id = "", q = "" } = {}) => {
+  const params = new URLSearchParams();
+  if (status) params.set("status", status);
+  if (indikator_id) params.set("indikator_id", indikator_id);
+  if (q) params.set("q", q);
+  const qs = params.toString();
+  return portalRequest(`/api/verifikator-portal/pengajuans${qs ? `?${qs}` : ""}`, nip, {
+    method: "GET",
+  });
+};
+
+export const approveVerifikatorPortalPengajuan = async (nip, id, payload = {}) =>
+  portalRequest(`/api/verifikator-portal/pengajuans/${id}/approve`, nip, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const rejectVerifikatorPortalPengajuan = async (nip, id, payload = {}) =>
+  portalRequest(`/api/verifikator-portal/pengajuans/${id}/reject`, nip, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const fetchKotakTalentaCutoff = async () =>
+  konselorRequest("/api/kotak-talenta/cutoff", { method: "GET" });
+
+export const updateKotakTalentaCutoff = async (payload) =>
+  konselorRequest("/api/kotak-talenta/cutoff", {
+    method: "PUT",
+    body: JSON.stringify(payload),
   });

@@ -89,9 +89,10 @@ const generateBreadcrumbItems = (pathname, t) => {
       "input-penilaian": "Input Penilaian",
       "penilaian-pegawai": "Penilaian Pegawai",
       "standar-kompetensi-msk": "Standar Kompetensi MSK",
-      "kotak-interval": "Kotak Interval",
+      "kotak-interval": "Kotak Talenta",
       "bobot-360": "Bobot Penilaian 360",
       "konselor-talenta": "Konselor Talenta",
+      "verifikator-pengajuan": "Verifikator Pengajuan",
       "pengaturan": "Pengaturan",
     };
 
@@ -132,6 +133,7 @@ const generateBreadcrumbItems = (pathname, t) => {
       "kotak-interval": "fas fa-th",
       "bobot-360": "fas fa-balance-scale",
       "konselor-talenta": "fas fa-user-tie",
+      "verifikator-pengajuan": "fas fa-user-check",
       "pengaturan": "fas fa-cog",
     };
 

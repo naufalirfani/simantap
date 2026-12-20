@@ -1409,7 +1409,7 @@ const Suksesi = () => {
                   setCurrentPage(1);
                 }}
                 placeholder="Cari nama jabatan, unit kerja, atau jenis jabatan..."
-                className="w-full pl-10 pr-4 py-2 text-sm border border-gray-300 dark:border-gray-600 rounded-lg bg-white dark:bg-gray-700 text-gray-700 dark:text-gray-200 focus:outline-none focus:ring-2 focus:ring-teal-400 dark:focus:ring-teal-600"
+                className="w-full pl-10 pr-4 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
               {tableSearch && (
                 <button

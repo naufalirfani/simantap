@@ -54,6 +54,7 @@ IconButton.propTypes = {
   variant: PropTypes.oneOf([
     "default",
     "primary",
+    "blue",
     "purple",
     "danger",
     "success",
