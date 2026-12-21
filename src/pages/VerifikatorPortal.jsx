@@ -256,7 +256,7 @@ const VerifikatorPortal = () => {
                   key={ind.id}
                   className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200"
                 >
-                  <i className="fas fa-check-circle text-xs" />
+                  <i className="fas fa-check-circle text-sm" />
                   <span>{ind.indikator}</span>
                 </span>
               ))}
@@ -389,13 +389,18 @@ const VerifikatorPortal = () => {
                       </td>
 
                       <td className="py-4 px-4 text-right whitespace-nowrap">
-                        <button
-                          type="button"
+                        <IconButton
                           onClick={() => openDetailModal(item)}
-                          className="px-3.5 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer"
+                          variant={item.status === "Diajukan" ? "primary" : "blue"}
+                          size="md"
                         >
-                          {item.status === "Diajukan" ? "Verifikasi" : "Detail"}
-                        </button>
+                          <i
+                            className={`fas ${
+                              item.status === "Diajukan" ? "fa-check-double" : "fa-eye"
+                            } mr-1.5 text-sm`}
+                          />
+                          <span>{item.status === "Diajukan" ? "Verifikasi" : "Detail"}</span>
+                        </IconButton>
                       </td>
                     </tr>
                   ))}
@@ -413,7 +418,7 @@ const VerifikatorPortal = () => {
           onClick={() => !processing && setSelectedItem(null)}
         >
           <div
-            className="w-full max-w-2xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
+            className="w-full max-w-4xl bg-white dark:bg-gray-800 rounded-2xl shadow-2xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
@@ -473,19 +478,19 @@ const VerifikatorPortal = () => {
                   <div className="font-semibold text-gray-800 dark:text-white">
                     Bukti Dukung Pengajuan
                   </div>
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={() => handleOpenBukti(selectedItem)}
                     disabled={openingFile}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer disabled:opacity-50"
+                    variant="blue"
+                    size="md"
                   >
                     {openingFile ? (
-                      <i className="fas fa-spinner fa-spin" />
+                      <i className="fas fa-spinner fa-spin mr-2 text-sm" />
                     ) : (
-                      <i className="fas fa-external-link-alt" />
+                      <i className="fas fa-external-link-alt mr-2 text-sm" />
                     )}
                     <span>Buka / Unduh Bukti Dukung</span>
-                  </button>
+                  </IconButton>
                 </div>
               )}
 

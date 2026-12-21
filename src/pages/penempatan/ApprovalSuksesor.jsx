@@ -305,18 +305,18 @@ const ApprovalSuksesor = () => {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <button
-                    type="button"
+                  <IconButton
                     onClick={() => openModal(item)}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                    variant={item.status === "Menunggu Approval" ? "primary" : "blue"}
+                    size="lg"
                   >
-                    <i className="fas fa-check-double" />
+                    <i className="fas fa-check-double mr-2 text-sm" />
                     <span>
                       {item.status === "Menunggu Approval"
                         ? "Tinjau & Putuskan"
                         : "Lihat Keputusan"}
                     </span>
-                  </button>
+                  </IconButton>
                 </div>
               </div>
             ))}
@@ -331,7 +331,7 @@ const ApprovalSuksesor = () => {
           onClick={() => !saving && setSelectedItem(null)}
         >
           <div
-            className="w-full max-w-3xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
+            className="w-full max-w-5xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
@@ -409,7 +409,7 @@ const ApprovalSuksesor = () => {
                                   className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors"
                                 >
                                   <span>Detail Pegawai</span>
-                                  <i className="fas fa-external-link-alt text-xs" />
+                                  <i className="fas fa-external-link-alt text-sm" />
                                 </a>
                               </div>
                             </div>

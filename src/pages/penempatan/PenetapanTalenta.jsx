@@ -234,7 +234,7 @@ const PenetapanTalenta = () => {
                             className="inline-flex items-center gap-1.5 font-semibold text-gray-900 dark:text-white hover:text-[#3085d6] hover:underline"
                           >
                             <span>{item.selected_pegawai.name}</span>
-                            <i className="fas fa-external-link-alt text-xs text-[#3085d6]" />
+                            <i className="fas fa-external-link-alt text-sm text-[#3085d6]" />
                           </a>
                           <div className="text-gray-500 dark:text-gray-400 mt-0.5">
                             NIP {item.selected_pegawai.nip} • {item.selected_pegawai.jabatan_name || "-"}
@@ -280,17 +280,18 @@ const PenetapanTalenta = () => {
                     </td>
 
                     <td className="py-4 px-4 text-right whitespace-nowrap">
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={() => openModal(item)}
-                        className={`px-3.5 py-1.5 rounded-lg text-sm font-semibold transition-colors cursor-pointer ${
-                          item.status === "Disetujui"
-                            ? "bg-teal-600 hover:bg-teal-700 text-white"
-                            : "bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800"
-                        }`}
+                        variant={item.status === "Disetujui" ? "primary" : "blue"}
+                        size="md"
                       >
-                        {item.status === "Disetujui" ? "Tetapkan SK" : "Detail SK"}
-                      </button>
+                        <i
+                          className={`fas ${
+                            item.status === "Disetujui" ? "fa-stamp" : "fa-eye"
+                          } mr-1.5 text-sm`}
+                        />
+                        <span>{item.status === "Disetujui" ? "Tetapkan SK" : "Detail SK"}</span>
+                      </IconButton>
                     </td>
                   </tr>
                 ))}
@@ -307,7 +308,7 @@ const PenetapanTalenta = () => {
           onClick={() => !saving && setSelectedItem(null)}
         >
           <div
-            className="w-full max-w-xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
+            className="w-full max-w-3xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
@@ -327,7 +328,7 @@ const PenetapanTalenta = () => {
                       className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors"
                     >
                       <span>Detail Pegawai</span>
-                      <i className="fas fa-external-link-alt text-xs" />
+                      <i className="fas fa-external-link-alt text-sm" />
                     </a>
                   )}
                 </div>

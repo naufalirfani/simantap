@@ -1003,18 +1003,18 @@ const KonselorPortal = () => {
                         {(selectedKonseling.status === "Diajukan" ||
                           selectedKonseling.status === "Diterima") &&
                           selectedKonseling.pegawai?.nip && (
-                            <button
-                              type="button"
+                            <IconButton
                               onClick={() =>
                                 navigate(
                                   `/detail-pegawai/${selectedKonseling.pegawai.nip}`
                                 )
                               }
-                              className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                              variant="blue"
+                              size="md"
                             >
-                              <i className="fas fa-id-card" />
+                              <i className="fas fa-id-card mr-1.5 text-sm" />
                               <span>Lihat Detail Pegawai</span>
-                            </button>
+                            </IconButton>
                           )}
                         <span
                           className={`px-3 py-1 rounded-full text-sm font-semibold ${
@@ -1368,14 +1368,14 @@ const KonselorPortal = () => {
                             placeholder="https://drive.google.com/... atau tautan rekaman Zoom"
                             className="flex-1 px-3 py-2 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white"
                           />
-                          <button
-                            type="button"
+                          <IconButton
                             onClick={handleSaveRekaman}
                             disabled={savingRekaman}
-                            className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer disabled:opacity-50"
+                            variant="blue"
+                            size="md"
                           >
                             {savingRekaman ? "Menyimpan..." : "Simpan Tautan"}
-                          </button>
+                          </IconButton>
                         </div>
                       ) : (
                         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
@@ -1385,14 +1385,14 @@ const KonselorPortal = () => {
                             onChange={(e) => setRekamanFileInput(e.target.files?.[0] || null)}
                             className="flex-1 text-sm text-gray-700 dark:text-gray-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-[#3085d6] dark:file:bg-blue-900 dark:file:text-blue-200 hover:file:bg-blue-100"
                           />
-                          <button
-                            type="button"
+                          <IconButton
                             onClick={handleSaveRekaman}
                             disabled={savingRekaman}
-                            className="px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 cursor-pointer disabled:opacity-50"
+                            variant="blue"
+                            size="md"
                           >
                             {savingRekaman ? "Mengunggah..." : "Unggah Video"}
-                          </button>
+                          </IconButton>
                         </div>
                       )}
                     </div>
@@ -1425,33 +1425,33 @@ const KonselorPortal = () => {
                         </div>
 
                         <div className="flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
+                          <IconButton
                             onClick={() => setDiagnosaModalOpen(true)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                            variant="blue"
+                            size="md"
                           >
-                            <i className="fas fa-edit" />
+                            <i className="fas fa-edit mr-2 text-sm" />
                             <span>
                               {selectedKonseling.has_formulir_diagnosa
                                 ? "Edit Formulir Diagnosa"
                                 : "Isi Formulir Diagnosa"}
                             </span>
-                          </button>
+                          </IconButton>
 
                           {selectedKonseling.has_formulir_diagnosa && (
-                            <button
-                              type="button"
+                            <IconButton
                               onClick={() => handleDownloadDiagnosaPdf(selectedKonseling)}
                               disabled={downloadingDiagnosa}
-                              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 transition-colors cursor-pointer disabled:opacity-50"
+                              variant="success"
+                              size="md"
                             >
                               {downloadingDiagnosa ? (
-                                <i className="fas fa-spinner fa-spin" />
+                                <i className="fas fa-spinner fa-spin mr-2 text-sm" />
                               ) : (
-                                <i className="fas fa-file-pdf" />
+                                <i className="fas fa-file-pdf mr-2 text-sm" />
                               )}
                               <span>Unduh PDF</span>
-                            </button>
+                            </IconButton>
                           )}
                         </div>
                       </div>
@@ -1459,15 +1459,15 @@ const KonselorPortal = () => {
 
                     {/* Action Bar */}
                     <div className="pt-4 border-t border-gray-200 dark:border-gray-700 flex flex-wrap items-center justify-between gap-3">
-                      <button
-                        type="button"
+                      <IconButton
                         onClick={handleSaveAnswers}
                         disabled={savingAnswers || updatingStatus}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer disabled:opacity-50"
+                        variant="blue"
+                        size="lg"
                       >
-                        {savingAnswers && <i className="fas fa-spinner fa-spin text-sm" />}
+                        {savingAnswers && <i className="fas fa-spinner fa-spin mr-2 text-sm" />}
                         <span>Simpan Jawaban & Catatan</span>
-                      </button>
+                      </IconButton>
 
                       <div className="flex flex-wrap items-center gap-2">
                         {selectedKonseling.status === "Diajukan" && (
@@ -1906,14 +1906,14 @@ const KonselorPortal = () => {
                               )}
                             </td>
                             <td className="py-3.5 px-4 text-right">
-                              <button
-                                type="button"
+                              <IconButton
                                 onClick={() => navigate(`/detail-pegawai/${p.nip}`)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                                variant="blue"
+                                size="md"
                               >
-                                <i className="fas fa-id-card" />
+                                <i className="fas fa-id-card mr-1.5 text-sm" />
                                 <span>Lihat Detail</span>
-                              </button>
+                              </IconButton>
                             </td>
                           </tr>
                         );

@@ -374,7 +374,7 @@ const RencanaSuksesi = () => {
                             className="inline-flex items-center gap-1.5 font-semibold text-gray-900 dark:text-white hover:text-[#3085d6] hover:underline"
                           >
                             <span>{item.selected_pegawai.name}</span>
-                            <i className="fas fa-external-link-alt text-xs text-[#3085d6]" />
+                            <i className="fas fa-external-link-alt text-sm text-[#3085d6]" />
                           </a>
                           <div className="text-gray-500 dark:text-gray-400">
                             NIP {item.selected_pegawai.nip}
@@ -401,22 +401,27 @@ const RencanaSuksesi = () => {
 
                     <td className="py-4 px-4 text-right whitespace-nowrap">
                       <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
+                        <IconButton
                           onClick={() => openModal(item)}
-                          className="px-3 py-1.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors cursor-pointer"
+                          variant={item.status === "Diajukan" ? "primary" : "blue"}
+                          size="md"
                         >
-                          {item.status === "Diajukan" ? "Proses" : "Detail"}
-                        </button>
+                          <i
+                            className={`fas ${
+                              item.status === "Diajukan" ? "fa-forward" : "fa-eye"
+                            } mr-1.5 text-sm`}
+                          />
+                          <span>{item.status === "Diajukan" ? "Proses" : "Detail"}</span>
+                        </IconButton>
                         {(item.status === "Diajukan" || item.status === "Ditolak") && (
-                          <button
-                            type="button"
+                          <IconButton
                             onClick={() => handleDelete(item)}
-                            className="p-2 rounded-lg text-gray-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/30 cursor-pointer"
+                            variant="danger"
+                            size="md"
                             title="Hapus"
                           >
-                            <i className="fas fa-trash" />
-                          </button>
+                            <i className="fas fa-trash text-sm" />
+                          </IconButton>
                         )}
                       </div>
                     </td>
@@ -435,7 +440,7 @@ const RencanaSuksesi = () => {
           onClick={() => !saving && setSelectedItem(null)}
         >
           <div
-            className="w-full max-w-3xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
+            className="w-full max-w-5xl bg-white dark:bg-gray-800 rounded-2xl shadow-xl border border-gray-200 dark:border-gray-700 overflow-hidden flex flex-col max-h-[90vh]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="px-6 py-4 border-b border-gray-200 dark:border-gray-700 flex items-center justify-between">
@@ -526,7 +531,7 @@ const RencanaSuksesi = () => {
                                   className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-sm font-semibold bg-blue-50 dark:bg-blue-900 text-[#3085d6] dark:text-blue-200 hover:bg-blue-100 dark:hover:bg-blue-800 transition-colors"
                                 >
                                   <span>Detail Pegawai</span>
-                                  <i className="fas fa-external-link-alt text-xs" />
+                                  <i className="fas fa-external-link-alt text-sm" />
                                 </a>
                               )}
                             </div>
