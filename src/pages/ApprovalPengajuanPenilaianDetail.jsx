@@ -9,6 +9,7 @@ import {
   fetchPengajuanPenilaianDetail,
   fetchPengajuanPenilaianPreviewBlob,
   rejectPengajuanPenilaian,
+  updatePengajuanPenilaianStatus,
 } from "../services/apiService";
 import { PRIMARY_COLORS, BG_COLORS, TEXT_ON_BG_COLORS, SECONDARY_COLORS } from "../config/colors";
 
@@ -57,7 +58,7 @@ const ApprovalPengajuanPenilaianDetail = () => {
   const [previewError, setPreviewError] = useState("");
 
   const canPreviewPdf = pengajuan?.file_type === "application/pdf";
-  const canReview = (pengajuan?.status || "").toLowerCase() === "diajukan";
+  const currentStatusLower = (pengajuan?.status || "").toLowerCase();
 
   useEffect(() => {
     document.title = "Detail Approval Pengajuan | SIMANTAP";
@@ -234,6 +235,52 @@ const ApprovalPengajuanPenilaianDetail = () => {
         icon: "error",
         title: "Reject Gagal",
         text: error.message || "Terjadi kesalahan saat reject",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResetToDiajukan = async () => {
+    if (!pengajuan) return;
+
+    const confirmed = await Swal.fire({
+      icon: "question",
+      title: "Kembalikan ke Status Diajukan?",
+      text: "Status pengajuan akan diubah kembali menjadi Diajukan.",
+      showCancelButton: true,
+      confirmButtonText: "Ya, Ubah",
+      cancelButtonText: "Batal",
+      confirmButtonColor: PRIMARY_COLORS.blue,
+      cancelButtonColor: PRIMARY_COLORS.red,
+      reverseButtons: true,
+    });
+
+    if (!confirmed.isConfirmed) return;
+
+    try {
+      setSubmitting(true);
+      const response = await updatePengajuanPenilaianStatus(pengajuan.id, {
+        status: "Diajukan",
+        catatan_admin: catatanAdmin.trim() || null,
+      });
+      const updated = response?.data || {
+        ...pengajuan,
+        status: "Diajukan",
+        catatan_admin: catatanAdmin.trim(),
+      };
+      setPengajuan(updated);
+
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil",
+        text: "Status pengajuan berhasil dikembalikan menjadi Diajukan",
+      });
+    } catch (error) {
+      Swal.fire({
+        icon: "error",
+        title: "Ubah Status Gagal",
+        text: error.message || "Terjadi kesalahan saat mengubah status",
       });
     } finally {
       setSubmitting(false);
@@ -451,20 +498,20 @@ const ApprovalPengajuanPenilaianDetail = () => {
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">
-              Catatan Admin {canReview ? "(wajib untuk reject)" : ""}
+              Catatan Admin (wajib jika status diubah menjadi Ditolak)
             </label>
             <textarea
               rows={6}
               value={catatanAdmin}
               onChange={(e) => setCatatanAdmin(e.target.value)}
-              disabled={!canReview || submitting}
+              disabled={submitting}
               className="w-full rounded-lg border border-gray-300 px-3 py-2 focus:ring-2 focus:ring-teal-500 focus:border-teal-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
               placeholder="Tuliskan catatan untuk persetujuan atau penolakan"
             />
           </div>
 
-          {canReview ? (
-            <div className="grid grid-cols-1 gap-3">
+          <div className="grid grid-cols-1 gap-3">
+            {currentStatusLower !== "diterima" && (
               <IconButton
                 onClick={handleApprove}
                 variant="primary"
@@ -473,8 +520,10 @@ const ApprovalPengajuanPenilaianDetail = () => {
                 className="w-full"
               >
                 <i className="fas fa-check mr-2" />
-                Terima
+                {currentStatusLower === "diajukan" ? "Terima" : "Ubah ke Diterima"}
               </IconButton>
+            )}
+            {currentStatusLower !== "ditolak" && (
               <IconButton
                 onClick={handleReject}
                 variant="danger"
@@ -483,12 +532,22 @@ const ApprovalPengajuanPenilaianDetail = () => {
                 className="w-full"
               >
                 <i className="fas fa-times mr-2" />
-                Tolak
+                {currentStatusLower === "diajukan" ? "Tolak" : "Ubah ke Ditolak"}
               </IconButton>
-            </div>
-          ) : (
-            <></>
-          )}
+            )}
+            {currentStatusLower !== "diajukan" && (
+              <IconButton
+                onClick={handleResetToDiajukan}
+                variant="blue"
+                size="lg"
+                disabled={submitting}
+                className="w-full"
+              >
+                <i className="fas fa-undo mr-2" />
+                Kembalikan ke Diajukan
+              </IconButton>
+            )}
+          </div>
 
           <IconButton
             onClick={() => navigate("/approval-pengajuan-penilaian")}

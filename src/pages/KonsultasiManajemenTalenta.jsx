@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import Breadcrumb from "../components/Breadcrumb";
 import CustomSelect from "../components/CustomSelect";
+import IconButton from "../components/IconButton";
 import { PRIMARY_COLORS } from "../config/colors";
 import {
+  adminUpdateKonselingStatus,
   downloadKonselingCatatanAttachment,
   downloadKonselingQuestionAttachment,
   fetchAdminKonselings,
@@ -92,6 +94,8 @@ const KonsultasiManajemenTalenta = () => {
 
   // Detail modal/drawer state
   const [selectedItem, setSelectedItem] = useState(null);
+  const [adminStatusDraft, setAdminStatusDraft] = useState("");
+  const [savingStatus, setSavingStatus] = useState(false);
   const [videoUrl, setVideoUrl] = useState(null);
   const [loadingVideo, setLoadingVideo] = useState(false);
   const [downloadingDiagnosa, setDownloadingDiagnosa] = useState(false);
@@ -128,7 +132,56 @@ const KonsultasiManajemenTalenta = () => {
 
   const handleOpenDetail = (item) => {
     setSelectedItem(item);
+    setAdminStatusDraft(item.status || "Diajukan");
     setVideoUrl(null);
+  };
+
+  const handleAdminUpdateStatus = async () => {
+    if (!selectedItem || !adminStatusDraft || adminStatusDraft === selectedItem.status) {
+      return;
+    }
+
+    const confirm = await Swal.fire({
+      icon: "question",
+      title: "Ubah Status Konsultasi?",
+      text: `Status konsultasi akan diubah dari "${selectedItem.status}" menjadi "${adminStatusDraft}".`,
+      showCancelButton: true,
+      confirmButtonText: "Ya, Ubah Status",
+      cancelButtonText: "Batal",
+      confirmButtonColor: PRIMARY_COLORS.blue,
+      cancelButtonColor: PRIMARY_COLORS.red,
+      reverseButtons: true,
+    });
+
+    if (!confirm.isConfirmed) return;
+
+    try {
+      setSavingStatus(true);
+      const res = await adminUpdateKonselingStatus(selectedItem.id, {
+        status: adminStatusDraft,
+      });
+      if (res?.data) {
+        setSelectedItem(res.data);
+        setAdminStatusDraft(res.data.status);
+      }
+      await loadData();
+      Swal.fire({
+        icon: "success",
+        title: "Berhasil",
+        text: `Status konsultasi berhasil diubah menjadi ${adminStatusDraft}.`,
+        timer: 1800,
+        showConfirmButton: false,
+      });
+    } catch (err) {
+      Swal.fire({
+        icon: "error",
+        title: "Gagal Mengubah Status",
+        text: err.message || "Terjadi kesalahan saat mengubah status konsultasi.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+    } finally {
+      setSavingStatus(false);
+    }
   };
 
   const handleLoadVideo = async (id) => {
@@ -797,16 +850,46 @@ const KonsultasiManajemenTalenta = () => {
                   </button>
                 </div>
               )}
+              {/* Ubah Status Konsultasi (Admin) */}
+              <div className="p-4 rounded-xl border border-blue-200 dark:border-blue-800/60 bg-blue-50/70 dark:bg-blue-900/25 space-y-3">
+                <div className="font-semibold text-gray-900 dark:text-white flex items-center gap-2">
+                  <i className="fas fa-exchange-alt text-[#3085d6] dark:text-blue-300" />
+                  <span>Ubah Status Konsultasi (Admin)</span>
+                </div>
+                <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                  <CustomSelect
+                    value={adminStatusDraft}
+                    onChange={(val) => setAdminStatusDraft(val)}
+                    className="sm:w-64"
+                    options={[
+                      { value: "Diajukan", label: "Diajukan" },
+                      { value: "Diterima", label: "Diterima" },
+                      { value: "Selesai", label: "Selesai" },
+                      { value: "Ditolak", label: "Ditolak" },
+                      { value: "Dibatalkan", label: "Dibatalkan" },
+                    ]}
+                  />
+                  <IconButton
+                    onClick={handleAdminUpdateStatus}
+                    disabled={savingStatus || adminStatusDraft === selectedItem.status}
+                    variant="blue"
+                    size="lg"
+                  >
+                    {savingStatus && <i className="fas fa-spinner fa-spin mr-2" />}
+                    <span>Simpan Status</span>
+                  </IconButton>
+                </div>
+              </div>
             </div>
 
             <div className="px-6 py-4 border-t border-gray-200 dark:border-gray-700 bg-gray-50/70 dark:bg-gray-900/40 flex justify-end">
-              <button
-                type="button"
+              <IconButton
                 onClick={() => setSelectedItem(null)}
-                className="px-4 py-2 rounded-lg border border-gray-300 dark:border-gray-600 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-700 cursor-pointer"
+                variant="default"
+                size="lg"
               >
                 Tutup
-              </button>
+              </IconButton>
             </div>
           </div>
         </div>

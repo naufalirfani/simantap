@@ -2763,3 +2763,15 @@ export const updateKotakTalentaCutoff = async (payload) =>
     method: "PUT",
     body: JSON.stringify(payload),
   });
+
+export const updatePengajuanPenilaianStatus = async (id, payload) =>
+  konselorRequest(`/api/pengajuan-penilaians/${id}/status`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+
+export const adminUpdateKonselingStatus = async (id, payload) =>
+  konselorRequest(`/api/konselings/${id}/status`, {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
