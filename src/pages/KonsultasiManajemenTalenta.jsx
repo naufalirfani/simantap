@@ -536,6 +536,19 @@ const KonsultasiManajemenTalenta = () => {
                       <div className="text-gray-600 dark:text-gray-300 mt-0.5">
                         {selectedItem.pegawai?.jabatan_name || "-"}
                       </div>
+                      {selectedItem.no_wa && (
+                        <div className="mt-1.5">
+                          <a
+                            href={`https://wa.me/${String(selectedItem.no_wa).replace(/[^0-9]/g, "").replace(/^0/, "62")}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                          >
+                            <i className="fab fa-whatsapp" />
+                            <span>{selectedItem.no_wa}</span>
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
                 </div>

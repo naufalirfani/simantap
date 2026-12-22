@@ -68,6 +68,7 @@ const KonselingPegawaiSection = ({
   const [selectedKonselorId, setSelectedKonselorId] = useState("");
   const [selectedDate, setSelectedDate] = useState("");
   const [selectedSlot, setSelectedSlot] = useState(null);
+  const [noWa, setNoWa] = useState("");
   const [keperluan, setKeperluan] = useState("");
   const [questions, setQuestions] = useState([""]);
   const [selectedSubIndikatorIds, setSelectedSubIndikatorIds] = useState([]);
@@ -136,11 +137,15 @@ const KonselingPegawaiSection = ({
       return;
     }
     let latestKonselors = konselorListRef.current;
+    let defaultNoWa = availableInfo?.default_no_wa || "";
     try {
       const availRes = await fetchKonselingAvailableInfo(pegawaiId);
       if (availRes?.data) {
         setAvailableInfo(availRes.data);
         latestKonselors = availRes.data.konselors || [];
+        if (availRes.data.default_no_wa) {
+          defaultNoWa = availRes.data.default_no_wa;
+        }
       }
     } catch {
       // fallback to cached konselorList
@@ -150,12 +155,13 @@ const KonselingPegawaiSection = ({
     const firstDate = firstK?.available_dates?.[0]?.tanggal || "";
     setSelectedDate(firstDate);
     setSelectedSlot(firstK?.available_dates?.[0]?.slots?.[0] || null);
+    setNoWa(defaultNoWa);
     setKeperluan("");
     setQuestions([""]);
     setSelectedSubIndikatorIds([]);
     setSubSearch("");
     setIsModalOpen(true);
-  }, [hasActive, pegawaiId]);
+  }, [hasActive, pegawaiId, availableInfo?.default_no_wa]);
 
   useEffect(() => {
     if (
@@ -236,6 +242,18 @@ const KonselingPegawaiSection = ({
       return;
     }
 
+    const cleanWa = noWa.trim();
+    const waDigits = cleanWa.replace(/\D/g, "");
+    if (!cleanWa || waDigits.length < 8) {
+      Swal.fire({
+        icon: "warning",
+        title: "Nomor WhatsApp Wajib Diisi",
+        text: "Harap isi Nomor WhatsApp yang aktif (minimal 8 digit) untuk komunikasi lebih lanjut.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
+      });
+      return;
+    }
+
     if (!keperluan.trim()) {
       Swal.fire({
         icon: "warning",
@@ -254,6 +272,7 @@ const KonselingPegawaiSection = ({
         tanggal: selectedDate,
         jam_mulai: selectedSlot.jam_mulai,
         jam_selesai: selectedSlot.jam_selesai,
+        no_wa: cleanWa,
         keperluan: keperluan.trim(),
         pertanyaan: questions.map((q) => q.trim()).filter(Boolean),
         subindikator_ids: selectedSubIndikatorIds,
@@ -793,10 +812,31 @@ const KonselingPegawaiSection = ({
                     )}
                   </div>
 
-                  {/* 3. Keperluan */}
+                  {/* 3. Nomor WhatsApp */}
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
-                      3. Keperluan Konsultasi <span className="text-red-500">*</span>
+                      3. Nomor WhatsApp Aktif <span className="text-red-500">*</span>
+                    </label>
+                    <div className="relative">
+                      <i className="fab fa-whatsapp absolute left-3 top-1/2 -translate-y-1/2 text-emerald-600 dark:text-emerald-400 text-base" />
+                      <input
+                        type="text"
+                        required
+                        value={noWa}
+                        onChange={(e) => setNoWa(e.target.value)}
+                        placeholder="Contoh: 081234567890"
+                        className="w-full pl-9 pr-3 h-[40px] border rounded-lg text-sm text-gray-900 dark:text-white bg-white dark:bg-gray-600 border-gray-300 dark:border-gray-500 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                      />
+                    </div>
+                    <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                      Digunakan konselor untuk koordinasi atau komunikasi lanjutan sesi konsultasi.
+                    </p>
+                  </div>
+
+                  {/* 4. Keperluan */}
+                  <div>
+                    <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200 mb-2">
+                      4. Keperluan Konsultasi <span className="text-red-500">*</span>
                     </label>
                     <textarea
                       rows={3}
@@ -813,7 +853,7 @@ const KonselingPegawaiSection = ({
                     <div>
                       <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                         <label className="block text-sm font-semibold text-gray-700 dark:text-gray-200">
-                          4. Indikator / Subindikator yang Ingin Ditanyakan (Opsional, Bisa &gt; 1)
+                          5. Indikator / Subindikator yang Ingin Ditanyakan (Opsional, Bisa &gt; 1)
                         </label>
                         <span className="text-sm font-semibold text-[#3085d6] dark:text-blue-300">
                           {selectedSubIndikatorIds.length} dipilih

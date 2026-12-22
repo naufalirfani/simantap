@@ -1027,7 +1027,7 @@ const KonselorPortal = () => {
                     </div>
 
                     {/* Schedule & Keperluan */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                       <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
                         <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">
                           Tanggal Konseling
@@ -1042,6 +1042,26 @@ const KonselorPortal = () => {
                         </div>
                         <div className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">
                           {selectedKonseling.jam_mulai} – {selectedKonseling.jam_selesai} WIB
+                        </div>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-gray-50 dark:bg-gray-900/50 border border-gray-200 dark:border-gray-700">
+                        <div className="text-sm font-semibold text-gray-500 dark:text-gray-400">
+                          Nomor WhatsApp Pegawai
+                        </div>
+                        <div className="mt-1 text-sm font-semibold">
+                          {selectedKonseling.no_wa ? (
+                            <a
+                              href={`https://wa.me/${String(selectedKonseling.no_wa).replace(/[^0-9]/g, "").replace(/^0/, "62")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 hover:underline"
+                            >
+                              <i className="fab fa-whatsapp text-base" />
+                              <span>{selectedKonseling.no_wa}</span>
+                            </a>
+                          ) : (
+                            <span className="text-gray-400">-</span>
+                          )}
                         </div>
                       </div>
                     </div>
