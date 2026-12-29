@@ -384,7 +384,7 @@ const PengajuanPenilaianHistory = ({
                   {/* Status Badge */}
                   <div className="flex items-start justify-between mb-3 gap-3">
                     <div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
                         <i
                           className={`${statusColor.icon} ${statusColor.text}`}
                         ></i>
@@ -393,6 +393,15 @@ const PengajuanPenilaianHistory = ({
                         >
                           {pengajuan.status || "N/A"}
                         </span>
+                        {pengajuan.digunakan_dalam_penilaian && (
+                          <span
+                            title={pengajuan.penilaian_alasan || "Digunakan dalam perhitungan penilaian"}
+                            className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700"
+                          >
+                            <i className="fas fa-check-circle"></i>
+                            Digunakan dalam Penilaian
+                          </span>
+                        )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">

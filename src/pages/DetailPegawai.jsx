@@ -3596,6 +3596,19 @@ const EmptyState = ({ icon, message }) => (
   </div>
 );
 
+const PenilaianUsageBadge = ({ used, alasan }) => {
+  if (!used) return null;
+  return (
+    <span
+      title={alasan || "Digunakan dalam perhitungan penilaian"}
+      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700 flex-shrink-0"
+    >
+      <i className="fas fa-check-circle"></i>
+      Digunakan dalam Penilaian
+    </span>
+  );
+};
+
 const RiwayatJabatanPanel = ({ data, formatDateIndo }) => {
   const filteredData = (Array.isArray(data) ? data : []).filter((item) => {
     const sk =
@@ -3682,13 +3695,19 @@ const RiwayatJabatanPanel = ({ data, formatDateIndo }) => {
                         "-"
                       ).replaceAll("\\/", "/")}
                     </h4>
-                    {item.eselon && (
-                      <span
-                        className={`text-sm font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${meta.badge}`}
-                      >
-                        Eselon {item.eselon}
-                      </span>
-                    )}
+                    <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                      <PenilaianUsageBadge
+                        used={item.digunakan_dalam_penilaian}
+                        alasan={item.penilaian_alasan}
+                      />
+                      {item.eselon && (
+                        <span
+                          className={`text-sm font-medium px-2 py-0.5 rounded-full flex-shrink-0 ${meta.badge}`}
+                        >
+                          Eselon {item.eselon}
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <p className="text-sm text-gray-600 dark:text-gray-400 mb-0.5">
                     <i className="fas fa-building mr-1 opacity-60"></i>
@@ -3768,15 +3787,21 @@ const RiwayatSKPPanel = ({ data }) => {
           key={item.id}
           className="bg-gray-50 dark:bg-gray-700/50 rounded-xl p-5 border border-gray-100 dark:border-gray-700 hover:shadow-md transition-shadow"
         >
-          <div className="flex items-center justify-between mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <span className="text-3xl font-extrabold text-gray-800 dark:text-white">
               {item.tahun}
             </span>
-            <span
-              className={`text-md font-semibold px-2.5 py-1 rounded-full ${kuadranColor(item.kuadranKinerja)}`}
-            >
-              {item.kuadranKinerja}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <PenilaianUsageBadge
+                used={item.digunakan_dalam_penilaian}
+                alasan={item.penilaian_alasan}
+              />
+              <span
+                className={`text-md font-semibold px-2.5 py-1 rounded-full ${kuadranColor(item.kuadranKinerja)}`}
+              >
+                {item.kuadranKinerja}
+              </span>
+            </div>
           </div>
           <div className="space-y-2 text-sm">
             <div className="flex items-center gap-2">
@@ -3922,7 +3947,23 @@ const RiwayatPengembanganPanel = ({ data, formatDateIndo }) => {
       (itemCourseTime === existingCourseTime &&
         getUpdatedTime(item) > getUpdatedTime(existing))
     ) {
-      uniqueMap.set(dedupeKey, item);
+      const mergedUsed = Boolean(
+        item?.digunakan_dalam_penilaian || existing?.digunakan_dalam_penilaian,
+      );
+      const mergedAlasan = item?.digunakan_dalam_penilaian
+        ? item?.penilaian_alasan
+        : existing?.penilaian_alasan || item?.penilaian_alasan;
+      uniqueMap.set(dedupeKey, {
+        ...item,
+        digunakan_dalam_penilaian: mergedUsed,
+        penilaian_alasan: mergedAlasan,
+      });
+    } else if (!existing?.digunakan_dalam_penilaian && item?.digunakan_dalam_penilaian) {
+      uniqueMap.set(dedupeKey, {
+        ...existing,
+        digunakan_dalam_penilaian: true,
+        penilaian_alasan: item?.penilaian_alasan || existing?.penilaian_alasan,
+      });
     }
   });
 
@@ -3993,17 +4034,23 @@ const RiwayatPengembanganPanel = ({ data, formatDateIndo }) => {
               </span>
             </div>
             <div className="flex-1 min-w-0">
-              <div className="flex items-start gap-2 mb-1.5">
+              <div className="flex flex-wrap items-start gap-2 mb-1.5">
                 <h4 className="text-md font-semibold text-gray-900 dark:text-white leading-tight flex-1">
                   {item.namaKursus}
                 </h4>
-                {(item.jenisDiklat || item.jenisKursusSertifikat) && (
-                  <span
-                    className={`text-sm font-medium px-1.5 py-0.5 rounded flex-shrink-0 ${jenisColor(item.jenisDiklat || item.jenisKursusSertifikat)}`}
-                  >
-                    {item.jenisDiklat || item.jenisKursusSertifikat}
-                  </span>
-                )}
+                <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                  <PenilaianUsageBadge
+                    used={item.digunakan_dalam_penilaian}
+                    alasan={item.penilaian_alasan}
+                  />
+                  {(item.jenisDiklat || item.jenisKursusSertifikat) && (
+                    <span
+                      className={`text-sm font-medium px-1.5 py-0.5 rounded flex-shrink-0 ${jenisColor(item.jenisDiklat || item.jenisKursusSertifikat)}`}
+                    >
+                      {item.jenisDiklat || item.jenisKursusSertifikat}
+                    </span>
+                  )}
+                </div>
               </div>
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-gray-500 dark:text-gray-400">
                 {item.institusiPenyelenggara && (
@@ -4077,7 +4124,23 @@ const RiwayatDiklatPanel = ({ data, formatDateIndo }) => {
 
     const existing = uniqueMap.get(dedupeKey);
     if (!existing || getUpdatedTime(item) > getUpdatedTime(existing)) {
-      uniqueMap.set(dedupeKey, item);
+      const mergedUsed = Boolean(
+        item?.digunakan_dalam_penilaian || existing?.digunakan_dalam_penilaian,
+      );
+      const mergedAlasan = item?.digunakan_dalam_penilaian
+        ? item?.penilaian_alasan
+        : existing?.penilaian_alasan || item?.penilaian_alasan;
+      uniqueMap.set(dedupeKey, {
+        ...item,
+        digunakan_dalam_penilaian: mergedUsed,
+        penilaian_alasan: mergedAlasan,
+      });
+    } else if (!existing?.digunakan_dalam_penilaian && item?.digunakan_dalam_penilaian) {
+      uniqueMap.set(dedupeKey, {
+        ...existing,
+        digunakan_dalam_penilaian: true,
+        penilaian_alasan: item?.penilaian_alasan || existing?.penilaian_alasan,
+      });
     }
   });
 
@@ -4103,9 +4166,15 @@ const RiwayatDiklatPanel = ({ data, formatDateIndo }) => {
                 <h4 className="text-md font-semibold text-gray-900 dark:text-white flex-1 leading-tight">
                   {item.latihanStrukturalNama ?? item.namaKursus}
                 </h4>
-                <span className="text-md font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 flex-shrink-0">
-                  {item.tahun ?? item.tahunKursus}
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5 flex-shrink-0">
+                  <PenilaianUsageBadge
+                    used={item.digunakan_dalam_penilaian}
+                    alasan={item.penilaian_alasan}
+                  />
+                  <span className="text-md font-semibold px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 dark:bg-purple-900/30 dark:text-purple-300 flex-shrink-0">
+                    {item.tahun ?? item.tahunKursus}
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -4359,9 +4428,15 @@ const RiwayatHukdisPanel = ({ data, formatDateIndo }) => {
               <i className="fas fa-gavel text-red-600 dark:text-red-400"></i>
             </div>
             <div className="flex-1 min-w-0">
-              <h4 className="text-md font-semibold text-gray-900 dark:text-white">
-                {item.jenisHukumanNama || item.jenisHukuman || "Hukuman Disiplin"}
-              </h4>
+              <div className="flex flex-wrap items-center gap-2">
+                <h4 className="text-md font-semibold text-gray-900 dark:text-white">
+                  {item.jenisHukumanNama || item.jenisHukuman || "Hukuman Disiplin"}
+                </h4>
+                <PenilaianUsageBadge
+                  used={item.digunakan_dalam_penilaian}
+                  alasan={item.penilaian_alasan}
+                />
+              </div>
               {item.jenisTingkatHukumanNama && (
                 <span className="inline-block mt-1 text-sm font-medium px-2 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">
                   Tingkat: {item.jenisTingkatHukumanNama}
@@ -4494,6 +4569,10 @@ const RiwayatPendidikanPanel = ({ data, formatDateIndo }) => {
                       Lulus {item.tahunLulus}
                     </span>
                   )}
+                  <PenilaianUsageBadge
+                    used={item.digunakan_dalam_penilaian}
+                    alasan={item.penilaian_alasan}
+                  />
                 </div>
                 <p className="text-md font-semibold text-gray-900 dark:text-white leading-tight">
                   {item.pendidikanNama}
@@ -4743,10 +4822,16 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
       {/* Top Header Bar with Dropdown Filter on the Top Right */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-gray-200 dark:border-gray-700">
         <div>
-          <h3 className="text-md font-bold text-gray-800 dark:text-white flex items-center gap-2">
-            <i className="fas fa-comments text-teal-500"></i>
-            Riwayat Umpan Balik 360
-          </h3>
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-md font-bold text-gray-800 dark:text-white flex items-center gap-2">
+              <i className="fas fa-comments text-teal-500"></i>
+              Riwayat Umpan Balik 360
+            </h3>
+            <PenilaianUsageBadge
+              used={activeData?.digunakan_dalam_penilaian}
+              alasan={activeData?.penilaian_alasan}
+            />
+          </div>
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
             Hasil evaluasi 360 derajat per periode penilaian
           </p>
