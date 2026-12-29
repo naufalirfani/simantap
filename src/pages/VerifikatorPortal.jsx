@@ -87,7 +87,7 @@ const VerifikatorPortal = () => {
 
   const openDetailModal = (item) => {
     setSelectedItem(item);
-    setCatatanVerifikator(item.catatan_admin || item.catatan || "");
+    setCatatanVerifikator(item.catatan_admin || "");
   };
 
   const handleOpenBukti = async (item) => {
@@ -493,6 +493,15 @@ const VerifikatorPortal = () => {
                   </IconButton>
                 </div>
               )}
+
+              <div>
+                <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
+                  Catatan Pengusul
+                </label>
+                <div className="w-full px-3 py-2.5 text-sm rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50 dark:bg-gray-900/50 text-gray-700 dark:text-gray-200 min-h-[64px] whitespace-pre-line">
+                  {selectedItem.catatan || "-"}
+                </div>
+              </div>
 
               <div>
                 <label className="block font-semibold text-gray-700 dark:text-gray-200 mb-1.5">
