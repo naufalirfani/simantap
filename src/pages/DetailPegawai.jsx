@@ -4286,29 +4286,56 @@ const RiwayatSertifikasiPanel = ({
           const isDiterima = statusLower === "diterima";
           const isDiajukan = statusLower === "diajukan";
           const isDitolak = statusLower === "ditolak";
+          const isUsedFlag =
+            item?.digunakan_dalam_penilaian !== undefined
+              ? Boolean(item.digunakan_dalam_penilaian)
+              : matchedPengajuan?.digunakan_dalam_penilaian !== undefined
+                ? Boolean(matchedPengajuan.digunakan_dalam_penilaian)
+                : true;
+          const isDigunakan = isDiterima && isUsedFlag;
+          const isDiterimaKadaluarsa = isDiterima && !isUsedFlag;
+          const catatanAdmin = String(matchedPengajuan?.catatan_admin || "").trim();
+
+          const diterimaTooltip = catatanAdmin
+            ? `Catatan Admin: ${catatanAdmin}`
+            : item?.penilaian_alasan ||
+              "Disetujui Admin dan digunakan dalam perhitungan penilaian";
+          const kadaluarsaTooltip = catatanAdmin
+            ? `Diterima, namun sudah kadaluarsa (> 3 tahun). Catatan Admin: ${catatanAdmin}`
+            : item?.penilaian_alasan ||
+              "Pengajuan disetujui Admin, namun masa berlaku sudah lebih dari 3 tahun sehingga tidak dihitung";
+          const ditolakTooltip = catatanAdmin
+            ? `Catatan Admin: ${catatanAdmin}`
+            : "Pengajuan ditolak oleh Admin (tidak ada catatan)";
 
           return (
             <div
               key={item.id || idx}
               className={`rounded-xl p-5 border hover:shadow-md transition-shadow ${
-                isDiterima
+                isDigunakan
                   ? "bg-gradient-to-r from-teal-50 to-emerald-50 dark:from-teal-900/15 dark:to-emerald-900/10 border-teal-300 dark:border-teal-700"
-                  : "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/10 dark:to-orange-900/10 border-amber-100 dark:border-amber-900/30"
+                  : isDiterimaKadaluarsa
+                    ? "bg-gradient-to-r from-slate-50 to-gray-50 dark:from-slate-900/20 dark:to-gray-900/20 border-slate-300 dark:border-slate-700"
+                    : "bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/10 dark:to-orange-900/10 border-amber-100 dark:border-amber-900/30"
               }`}
             >
               <div className="flex flex-wrap gap-3 mb-3 items-start">
                 <div
                   className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
-                    isDiterima
+                    isDigunakan
                       ? "bg-teal-100 dark:bg-teal-900/40"
-                      : "bg-amber-100 dark:bg-amber-900/40"
+                      : isDiterimaKadaluarsa
+                        ? "bg-slate-200 dark:bg-slate-800"
+                        : "bg-amber-100 dark:bg-amber-900/40"
                   }`}
                 >
                   <i
                     className={`fas fa-certificate ${
-                      isDiterima
+                      isDigunakan
                         ? "text-teal-600 dark:text-teal-400"
-                        : "text-amber-600 dark:text-amber-400"
+                        : isDiterimaKadaluarsa
+                          ? "text-slate-600 dark:text-slate-300"
+                          : "text-amber-600 dark:text-amber-400"
                     }`}
                   ></i>
                 </div>
@@ -4317,30 +4344,59 @@ const RiwayatSertifikasiPanel = ({
                     <h4 className="text-md font-semibold text-gray-900 dark:text-white leading-tight">
                       {item.namaSertifikasi}
                     </h4>
-                    {isDiterima && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700">
+                    {isDigunakan && (
+                      <span
+                        title={diterimaTooltip}
+                        className="group relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700 cursor-help"
+                      >
                         <i className="fas fa-check-circle"></i>
                         Digunakan dalam Penilaian
+                        <span className="pointer-events-none hidden group-hover:block absolute left-0 top-full mt-1.5 z-30 w-64 rounded-lg bg-gray-900 px-3 py-2 text-xs font-normal text-white shadow-lg dark:bg-gray-700">
+                          {diterimaTooltip}
+                        </span>
+                      </span>
+                    )}
+                    {isDiterimaKadaluarsa && (
+                      <span
+                        title={kadaluarsaTooltip}
+                        className="group relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 cursor-help"
+                      >
+                        <i className="fas fa-history"></i>
+                        Diterima (Kadaluarsa)
+                        <span className="pointer-events-none hidden group-hover:block absolute left-0 top-full mt-1.5 z-30 w-64 rounded-lg bg-gray-900 px-3 py-2 text-xs font-normal text-white shadow-lg dark:bg-gray-700">
+                          {kadaluarsaTooltip}
+                        </span>
                       </span>
                     )}
                     {isDiajukan && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-700">
+                      <span
+                        title="Pengajuan sedang menunggu persetujuan Admin"
+                        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-700"
+                      >
                         <i className="fas fa-clock"></i>
                         Menunggu Approval Admin
                       </span>
                     )}
                     {isDitolak && (
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/50 dark:text-red-200 dark:border-red-700">
+                      <span
+                        title={ditolakTooltip}
+                        className="group relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/50 dark:text-red-200 dark:border-red-700 cursor-help"
+                      >
                         <i className="fas fa-times-circle"></i>
                         Pengajuan Ditolak
+                        <span className="pointer-events-none hidden group-hover:block absolute left-0 top-full mt-1.5 z-30 w-64 rounded-lg bg-gray-900 px-3 py-2 text-xs font-normal text-white shadow-lg dark:bg-gray-700">
+                          {ditolakTooltip}
+                        </span>
                       </span>
                     )}
                   </div>
                   <span
                     className={`text-sm ${
-                      isDiterima
+                      isDigunakan
                         ? "text-teal-600 dark:text-teal-400"
-                        : "text-amber-600 dark:text-amber-400"
+                        : isDiterimaKadaluarsa
+                          ? "text-slate-600 dark:text-slate-400"
+                          : "text-amber-600 dark:text-amber-400"
                     }`}
                   >
                     {item.jenisSertifikasiNama}
