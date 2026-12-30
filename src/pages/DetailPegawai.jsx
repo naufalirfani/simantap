@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useSettings } from "../context/SettingsContext";
 import { useAuth } from "../context/AuthContext";
 import { useParams, useNavigate } from "react-router-dom";
@@ -2933,6 +2934,7 @@ const DetailPegawai = () => {
         tipeNilai="potensial"
         prefillData={sertifikasiPrefill}
         riwayatSertifikasi={pegawaiData?.riwayat_sertifikasi || []}
+        pengajuanList={pengajuanSertifikasiList}
         tutorialHighlightRef={pengajuanModalRef}
         onSubmitSuccess={() => {
           setShowPengajuanPotensialModal(false);
@@ -2947,6 +2949,7 @@ const DetailPegawai = () => {
         pegawaiId={pegawaiData?.id}
         tipeNilai="kinerja"
         riwayatSertifikasi={pegawaiData?.riwayat_sertifikasi || []}
+        pengajuanList={pengajuanSertifikasiList}
         onSubmitSuccess={() => {
           setShowPengajuanKinerjaModal(false);
           setPengajuanRefreshTrigger((prev) => prev + 1);
@@ -3596,31 +3599,167 @@ const EmptyState = ({ icon, message }) => (
   </div>
 );
 
-const PenilaianUsageBadge = ({ used, alasan }) => {
-  if (!used) return null;
+const StatusTooltipBadge = ({
+  icon,
+  label = "",
+  tooltipTitle = "",
+  tooltip,
+  badgeClassName,
+  iconOnly = false,
+}) => {
+  const [open, setOpen] = useState(false);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open || !ref.current) return;
+
+    const updatePos = () => {
+      if (!ref.current) return;
+      const rect = ref.current.getBoundingClientRect();
+      const tooltipWidth = Math.min(272, window.innerWidth - 24);
+      let left = rect.right - tooltipWidth;
+      if (left < 12) left = 12;
+      if (left + tooltipWidth > window.innerWidth - 12) {
+        left = window.innerWidth - tooltipWidth - 12;
+      }
+      const top = Math.max(12, rect.top - 8);
+      setPos({ top, left, width: tooltipWidth });
+    };
+
+    updatePos();
+
+    const handleOutside = (e) => {
+      if (ref.current && !ref.current.contains(e.target)) {
+        setOpen(false);
+      }
+    };
+    const handleScroll = () => setOpen(false);
+
+    document.addEventListener("mousedown", handleOutside);
+    document.addEventListener("touchstart", handleOutside);
+    window.addEventListener("scroll", handleScroll, true);
+    window.addEventListener("resize", updatePos);
+    return () => {
+      document.removeEventListener("mousedown", handleOutside);
+      document.removeEventListener("touchstart", handleOutside);
+      window.removeEventListener("scroll", handleScroll, true);
+      window.removeEventListener("resize", updatePos);
+    };
+  }, [open]);
+
+  const hasTooltip = Boolean(tooltipTitle || tooltip);
+
   return (
     <span
-      title={alasan || "Digunakan dalam perhitungan penilaian"}
-      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs sm:text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700 flex-shrink-0"
+      ref={ref}
+      role={hasTooltip ? "button" : undefined}
+      tabIndex={hasTooltip ? 0 : undefined}
+      aria-label={tooltipTitle || label}
+      onMouseEnter={() => hasTooltip && setOpen(true)}
+      onMouseLeave={() => hasTooltip && setOpen(false)}
+      onClick={(e) => {
+        if (!hasTooltip) return;
+        e.stopPropagation();
+        setOpen((prev) => !prev);
+      }}
+      onKeyDown={(e) => {
+        if (hasTooltip && (e.key === "Enter" || e.key === " ")) {
+          e.preventDefault();
+          setOpen((prev) => !prev);
+        } else if (e.key === "Escape") {
+          setOpen(false);
+        }
+      }}
+      className={`relative inline-flex items-center justify-center border flex-shrink-0 transition-transform ${
+        iconOnly
+          ? "w-8 h-8 rounded-full"
+          : "gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold"
+      } ${hasTooltip ? "cursor-pointer hover:scale-105" : ""} ${badgeClassName}`}
     >
-      <i className="fas fa-check-circle"></i>
-      Digunakan dalam Penilaian
+      <i className={`${icon} ${iconOnly ? "text-sm" : ""}`}></i>
+      {!iconOnly && label && <span>{label}</span>}
+      {hasTooltip &&
+        open &&
+        createPortal(
+          <span
+            style={{
+              position: "fixed",
+              top: `${pos.top}px`,
+              left: `${pos.left}px`,
+              width: `${pos.width || 272}px`,
+              transform: "translateY(-100%)",
+            }}
+            className="pointer-events-none z-[9999] rounded-lg bg-gray-900 px-3 py-2 text-sm font-normal text-white shadow-xl dark:bg-gray-700 text-left whitespace-normal"
+          >
+            {tooltipTitle && (
+              <span className="block font-semibold mb-0.5">{tooltipTitle}</span>
+            )}
+            {tooltip && <span className="block opacity-90">{tooltip}</span>}
+          </span>,
+          document.body
+        )}
     </span>
   );
 };
 
+const PenilaianUsageBadge = ({ used, alasan }) => {
+  if (used) {
+    return (
+      <StatusTooltipBadge
+        icon="fas fa-check"
+        iconOnly
+        tooltipTitle="Digunakan dalam Penilaian"
+        tooltip={alasan || "Masuk dalam perhitungan nilai penilaian."}
+        badgeClassName="bg-teal-100 text-teal-700 border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700"
+      />
+    );
+  }
+
+  return (
+    <StatusTooltipBadge
+      icon="fas fa-ban"
+      iconOnly
+      tooltipTitle="Tidak Digunakan dalam Penilaian"
+      tooltip={alasan || "Tidak masuk dalam perhitungan nilai penilaian."}
+      badgeClassName="bg-gray-100 text-gray-500 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+    />
+  );
+};
+
 const RiwayatJabatanPanel = ({ data, formatDateIndo }) => {
-  const filteredData = (Array.isArray(data) ? data : []).filter((item) => {
-    const sk =
-      item?.nomorSk ??
-      item?.nomor_sk ??
-      item?.noSk ??
-      item?.no_sk ??
-      item?.nomorSK;
-    if (sk === null || sk === undefined) return false;
-    const str = String(sk).trim();
-    return str !== "" && str.toLowerCase() !== "null";
-  });
+  const parseDateMs = (val) => {
+    if (!val) return 0;
+    const str = String(val).trim();
+    const dmy = str.match(/^(\d{2})-(\d{2})-(\d{4})/);
+    if (dmy) {
+      return new Date(Number(dmy[3]), Number(dmy[2]) - 1, Number(dmy[1])).getTime();
+    }
+    const ts = Date.parse(str);
+    return Number.isNaN(ts) ? 0 : ts;
+  };
+
+  const filteredData = (Array.isArray(data) ? data : [])
+    .filter((item) => {
+      const sk =
+        item?.nomorSk ??
+        item?.nomor_sk ??
+        item?.noSk ??
+        item?.no_sk ??
+        item?.nomorSK;
+      if (sk === null || sk === undefined) return false;
+      const str = String(sk).trim();
+      return str !== "" && str.toLowerCase() !== "null";
+    })
+    .sort((a, b) => {
+      const ta =
+        parseDateMs(a?.tmtJabatan ?? a?.tmt_jabatan) ||
+        parseDateMs(a?.tanggalSk ?? a?.tanggal_sk);
+      const tb =
+        parseDateMs(b?.tmtJabatan ?? b?.tmt_jabatan) ||
+        parseDateMs(b?.tanggalSk ?? b?.tanggal_sk);
+      return tb - ta;
+    });
 
   if (!filteredData || filteredData.length === 0)
     return (
@@ -4346,49 +4485,52 @@ const RiwayatSertifikasiPanel = ({
                     </h4>
                     <div className="flex flex-wrap items-center justify-end gap-1.5 ml-auto flex-shrink-0">
                       {isDigunakan && (
-                        <span
-                          title={diterimaTooltip}
-                          className="group relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-teal-100 text-teal-800 border border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700 cursor-help"
-                        >
-                          <i className="fas fa-check-circle"></i>
-                          Digunakan dalam Penilaian
-                          <span className="pointer-events-none hidden group-hover:block absolute right-0 top-full mt-1.5 z-30 w-64 rounded-lg bg-gray-900 px-3 py-2 text-xs font-normal text-white shadow-lg dark:bg-gray-700">
-                            {diterimaTooltip}
-                          </span>
-                        </span>
+                        <StatusTooltipBadge
+                          icon="fas fa-check"
+                          iconOnly
+                          tooltipTitle="Digunakan dalam Penilaian"
+                          tooltip={diterimaTooltip}
+                          badgeClassName="bg-teal-100 text-teal-700 border-teal-300 dark:bg-teal-900/50 dark:text-teal-200 dark:border-teal-700"
+                        />
                       )}
                       {isDiterimaKadaluarsa && (
-                        <span
-                          title={kadaluarsaTooltip}
-                          className="group relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-slate-200 text-slate-700 border border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600 cursor-help"
-                        >
-                          <i className="fas fa-history"></i>
-                          Diterima (Kadaluarsa)
-                          <span className="pointer-events-none hidden group-hover:block absolute right-0 top-full mt-1.5 z-30 w-64 rounded-lg bg-gray-900 px-3 py-2 text-xs font-normal text-white shadow-lg dark:bg-gray-700">
-                            {kadaluarsaTooltip}
-                          </span>
-                        </span>
+                        <StatusTooltipBadge
+                          icon="fas fa-history"
+                          label="Diterima (Kadaluarsa)"
+                          tooltipTitle="Diterima (Kadaluarsa)"
+                          tooltip={kadaluarsaTooltip}
+                          badgeClassName="bg-slate-200 text-slate-700 border-slate-300 dark:bg-slate-800 dark:text-slate-200 dark:border-slate-600"
+                        />
+                      )}
+                      {!isDigunakan && !isDiterimaKadaluarsa && (
+                        <StatusTooltipBadge
+                          icon="fas fa-ban"
+                          iconOnly
+                          tooltipTitle="Tidak Digunakan dalam Penilaian"
+                          tooltip={
+                            item?.penilaian_alasan ||
+                            "Belum disetujui Admin sehingga tidak digunakan dalam perhitungan penilaian"
+                          }
+                          badgeClassName="bg-gray-100 text-gray-500 border-gray-300 dark:bg-gray-800 dark:text-gray-300 dark:border-gray-600"
+                        />
                       )}
                       {isDiajukan && (
-                        <span
-                          title="Pengajuan sedang menunggu persetujuan Admin"
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-blue-100 text-blue-800 border border-blue-200 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-700"
-                        >
-                          <i className="fas fa-clock"></i>
-                          Menunggu Approval Admin
-                        </span>
+                        <StatusTooltipBadge
+                          icon="fas fa-clock"
+                          label="Menunggu Approval Admin"
+                          tooltipTitle="Menunggu Approval Admin"
+                          tooltip="Pengajuan sedang menunggu persetujuan Admin"
+                          badgeClassName="bg-blue-100 text-blue-800 border-blue-200 dark:bg-blue-900/50 dark:text-blue-200 dark:border-blue-700"
+                        />
                       )}
                       {isDitolak && (
-                        <span
-                          title={ditolakTooltip}
-                          className="group relative inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold bg-red-100 text-red-700 border border-red-200 dark:bg-red-900/50 dark:text-red-200 dark:border-red-700 cursor-help"
-                        >
-                          <i className="fas fa-times-circle"></i>
-                          Pengajuan Ditolak
-                          <span className="pointer-events-none hidden group-hover:block absolute right-0 top-full mt-1.5 z-30 w-64 rounded-lg bg-gray-900 px-3 py-2 text-xs font-normal text-white shadow-lg dark:bg-gray-700">
-                            {ditolakTooltip}
-                          </span>
-                        </span>
+                        <StatusTooltipBadge
+                          icon="fas fa-times-circle"
+                          label="Pengajuan Ditolak"
+                          tooltipTitle="Pengajuan Ditolak"
+                          tooltip={ditolakTooltip}
+                          badgeClassName="bg-red-100 text-red-700 border-red-200 dark:bg-red-900/50 dark:text-red-200 dark:border-red-700"
+                        />
                       )}
                       {canAjukan && onAjukanSertifikasi && !isDiterima && !isDiajukan && (
                         <button
@@ -4706,14 +4848,20 @@ const PenghargaanPanel = ({ awards }) => {
         return (
           <div
             key={idx}
-            className={`flex items-center gap-4 p-5 rounded-xl border ${c.bg} ${c.border} hover:shadow-md transition-shadow`}
+            className={`flex flex-col gap-3 p-5 rounded-xl border ${c.bg} ${c.border} hover:shadow-md transition-shadow`}
           >
-            <div
-              className={`w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 ${c.icon}`}
-            >
-              <i className="fas fa-medal text-2xl"></i>
+            <div className="flex items-start justify-between gap-2">
+              <div
+                className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${c.icon}`}
+              >
+                <i className="fas fa-medal text-xl"></i>
+              </div>
+              <PenilaianUsageBadge
+                used={false}
+                alasan="Penghargaan Satyalancana berdasarkan masa kerja CPNS tidak dihitung ke dalam perhitungan nilai penilaian."
+              />
             </div>
-            <div>
+            <div className="min-w-0">
               <h4 className={`font-bold text-sm leading-tight ${c.text}`}>
                 {award.name}
               </h4>

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import Swal from "sweetalert2";
+import { useAuth } from "../context/AuthContext";
 import Breadcrumb from "../components/Breadcrumb";
 import IconButton from "../components/IconButton";
 import {
@@ -48,6 +49,13 @@ const statusClass = (status) => {
 const ApprovalPengajuanPenilaianDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
+
+  const approverPayload = {
+    approved_by_name: user?.name || user?.nama || user?.email || "Admin",
+    approved_by_nip: user?.nip || null,
+    approved_by_role: user?.role || "Admin",
+  };
 
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -173,6 +181,7 @@ const ApprovalPengajuanPenilaianDetail = () => {
       setSubmitting(true);
       const updated = await approvePengajuanPenilaian(pengajuan.id, {
         catatan_admin: catatanAdmin.trim() || null,
+        ...approverPayload,
       });
       setPengajuan(updated);
 
@@ -222,6 +231,7 @@ const ApprovalPengajuanPenilaianDetail = () => {
       setSubmitting(true);
       const updated = await rejectPengajuanPenilaian(pengajuan.id, {
         catatan_admin: catatanAdmin.trim(),
+        ...approverPayload,
       });
       setPengajuan(updated);
 
@@ -495,6 +505,27 @@ const ApprovalPengajuanPenilaianDetail = () => {
 
         <section className="rounded-2xl border border-gray-200 bg-white shadow-sm p-5 h-fit space-y-4">
           <h2 className="text-xl font-semibold text-gray-800">Aksi Persetujuan</h2>
+
+          {pengajuan?.approved_by_name && currentStatusLower !== "diajukan" && (
+            <div className="rounded-xl border border-blue-200 bg-blue-50 px-4 py-3 text-sm text-[#3085d6] space-y-1">
+              <div className="font-semibold flex items-center gap-1.5">
+                <i className="fas fa-user-check" />
+                <span>Diproses Oleh</span>
+              </div>
+              <div className="font-semibold text-gray-900">
+                {pengajuan.approved_by_name}
+                {pengajuan.approved_by_role ? ` (${pengajuan.approved_by_role})` : ""}
+              </div>
+              {pengajuan.approved_by_nip && (
+                <div className="text-gray-600 font-mono">NIP {pengajuan.approved_by_nip}</div>
+              )}
+              {pengajuan.approved_at && (
+                <div className="text-gray-600">
+                  Waktu: {formatDate(pengajuan.approved_at)}
+                </div>
+              )}
+            </div>
+          )}
 
           <div>
             <label className="block text-sm font-medium text-gray-700 mb-2">

@@ -18,6 +18,7 @@ const PengajuanPenilaianModal = ({
   tipeNilai = "potensial", // "potensial" or "kinerja"
   prefillData = null,
   riwayatSertifikasi = [],
+  pengajuanList = [],
 }) => {
   const [subIndikators, setSubIndikators] = useState([]);
   const [instrumens, setInstrumens] = useState([]);
@@ -206,12 +207,32 @@ const PengajuanPenilaianModal = ({
     return d.toISOString().split("T")[0];
   })();
 
+  const activeCountForSelectedSub = selectedSubindikator
+    ? (Array.isArray(pengajuanList) ? pengajuanList : []).filter(
+        (p) =>
+          String(p?.subindikator_id || p?.subindikator?.id || "") ===
+            String(selectedSubindikator.id) &&
+          (p?.status || "").toLowerCase() === "diajukan"
+      ).length
+    : 0;
+  const isSubQuotaFull = activeCountForSelectedSub >= 3;
+
   const validateForm = () => {
     if (!selectedSubindikator) {
       Swal.fire({
         icon: "warning",
         title: "Validasi",
         text: "Silakan pilih subindikator",
+      });
+      return false;
+    }
+
+    if (isSubQuotaFull) {
+      Swal.fire({
+        icon: "warning",
+        title: "Batas Pengajuan Tercapai",
+        text: "Maksimal hanya dapat mengajukan 3 pengajuan secara bersamaan untuk setiap subindikator.",
+        confirmButtonColor: PRIMARY_COLORS.blue,
       });
       return false;
     }
@@ -473,6 +494,24 @@ const PengajuanPenilaianModal = ({
                   placeholder="Pilih subindikator"
                   isDisabled={subIndikators.length === 0}
                 />
+                {selectedSubindikator && (
+                  <div
+                    className={`mt-2 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-sm ${
+                      isSubQuotaFull
+                        ? "border-red-200 bg-red-50 text-red-700 dark:border-red-800/60 dark:bg-red-900/20 dark:text-red-300"
+                        : "border-blue-200 bg-blue-50 text-[#3085d6] dark:border-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                    }`}
+                  >
+                    <span>
+                      {isSubQuotaFull
+                        ? "Batas pengajuan (3/3) untuk subindikator ini sudah tercapai. Tunggu persetujuan Admin sebelum mengajukan lagi."
+                        : "Kuota pengajuan untuk subindikator ini"}
+                    </span>
+                    <span className="font-bold whitespace-nowrap">
+                      {activeCountForSelectedSub} / 3
+                    </span>
+                  </div>
+                )}
               </div>
 
               {isSertifikasi ? (

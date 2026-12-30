@@ -198,6 +198,26 @@ const ApprovalPengajuanPenilaian = () => {
         ),
       },
       {
+        key: "approved_by",
+        label: "Diproses Oleh",
+        render: (item) => {
+          if (!item?.approved_by_name || (item?.status || "").toLowerCase() === "diajukan") {
+            return <span className="text-sm text-gray-400">-</span>;
+          }
+          return (
+            <div className="text-sm">
+              <div className="font-semibold text-gray-800 dark:text-gray-100">
+                {item.approved_by_name}
+              </div>
+              <div className="text-gray-500 dark:text-gray-400">
+                {item.approved_by_role || "Admin"}
+                {item.approved_by_nip ? ` • ${item.approved_by_nip}` : ""}
+              </div>
+            </div>
+          );
+        },
+      },
+      {
         key: "aksi",
         label: "",
         render: (item) => (
