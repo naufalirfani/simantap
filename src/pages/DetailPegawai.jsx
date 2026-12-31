@@ -5024,6 +5024,10 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
 
   const penilaian = activeData?.penilaian || {};
   const roles = activeData?.roles || {};
+  const isBelumMenilaiSemua = activeData?.sudah_menilai_semua === false;
+  const evalDone = Number(activeData?.penilaian_dilakukan_selesai ?? 0);
+  const evalTotal = Number(activeData?.penilaian_dilakukan_total ?? 0);
+  const evalMissing = Number(activeData?.penilaian_dilakukan_kurang ?? 0);
 
   return (
     <div className="space-y-6">
@@ -5063,6 +5067,20 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
         </div>
       </div>
 
+      {/* Warning when employee has not finished assessing others */}
+      {isBelumMenilaiSemua && (
+        <div className="flex items-start gap-3 rounded-xl border border-amber-300 bg-amber-50/90 px-4 py-3.5 text-sm text-amber-900 dark:border-amber-700/60 dark:bg-amber-900/25 dark:text-amber-200 shadow-xs">
+          <i className="fas fa-exclamation-triangle mt-0.5 text-amber-600 dark:text-amber-400 text-base flex-shrink-0"></i>
+          <div>
+            <p className="font-bold">Nilai Umpan Balik 360 Belum Dapat Ditampilkan</p>
+            <p className="mt-0.5 opacity-90">
+              Pegawai harus melengkapi seluruh penilaian Umpan Balik 360 untuk pegawai lain terlebih dahulu agar nilai akhir dan rincian penilaian dapat muncul serta dihitung ke dalam penilaian
+              {evalTotal > 0 ? ` (${evalDone}/${evalTotal} selesai, kurang ${evalMissing} penilaian).` : "."}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* Overview Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Nilai Akhir Card */}
@@ -5072,16 +5090,18 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
               Nilai Akhir 360
             </p>
             <div className="text-3xl font-extrabold text-teal-700 dark:text-teal-300">
-              {activeData?.nilai_akhir !== undefined && activeData?.nilai_akhir !== null
-                ? Number(activeData.nilai_akhir).toFixed(2)
-                : "-"}
+              {isBelumMenilaiSemua
+                ? "Terkunci"
+                : activeData?.nilai_akhir !== undefined && activeData?.nilai_akhir !== null
+                  ? Number(activeData.nilai_akhir).toFixed(2)
+                  : "-"}
             </div>
             <p className="text-sm text-teal-600/80 dark:text-teal-400/80 mt-1">
               Periode: {formatPeriodeIndo(activeData?.periode)}
             </p>
           </div>
           <div className="w-12 h-12 rounded-full bg-teal-100 dark:bg-teal-900/40 text-teal-600 dark:text-teal-300 flex items-center justify-center text-xl">
-            <i className="fas fa-star"></i>
+            <i className={`fas ${isBelumMenilaiSemua ? "fa-lock" : "fa-star"}`}></i>
           </div>
         </div>
 
@@ -5155,6 +5175,13 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
                     </td>
                     <td className="px-4 py-2.5 text-center font-bold text-teal-600 dark:text-teal-400">
                       {rVal.bobot}%
+                      {rVal.bobot_efektif !== undefined &&
+                        rVal.jumlah_penilai > 0 &&
+                        Number(rVal.bobot_efektif) !== Number(rVal.bobot) && (
+                          <span className="block text-xs font-normal text-gray-500 dark:text-gray-400">
+                            (efektif {Number(rVal.bobot_efektif).toFixed(2)}%)
+                          </span>
+                        )}
                     </td>
                     <td className="px-4 py-2.5 text-center font-semibold">
                       {rVal.jumlah_penilai} / {rVal.target_penilai}
@@ -5176,6 +5203,7 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
       </div>
 
       {/* Nilai Per Page (Core Values BerAKHLAK) */}
+      {!isBelumMenilaiSemua && (
       <div className="space-y-3">
         <div className="flex items-center justify-between mb-2">
           <h4 className="text-md font-bold text-gray-800 dark:text-white flex items-center gap-2">
@@ -5248,9 +5276,10 @@ const RiwayatUmpanBalikPanel = ({ data }) => {
           })}
         </div>
       </div>
+      )}
 
       {/* Refleksi & Validasi (Question 22 & 23 Feedback & Question 24) */}
-      {(Array.isArray(penilaian?.question22) || Array.isArray(penilaian?.question23)) && (
+      {!isBelumMenilaiSemua && (Array.isArray(penilaian?.question22) || Array.isArray(penilaian?.question23)) && (
         <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 shadow-sm space-y-5">
           <h4 className="text-md font-bold text-gray-800 dark:text-white flex items-center gap-2">
             <i className="fas fa-comment-dots text-teal-500"></i>
